@@ -15,93 +15,219 @@
     Style="{StaticResource ViewGlobal}"
     mc:Ignorable="d">
     <Grid>
-        <materialDesign:ColorZone
-            Height="auto"
-            Margin="{StaticResource Margin4}"
-            Mode="Standard">
-            <DockPanel>
-                <StackPanel
-                    Margin="{StaticResource MarginLeftRight8}"
-                    VerticalAlignment="Center"
-                    DockPanel.Dock="Right">
-                    <TextBlock
-                        x:Name="txtSpeedProxyDisplay"
-                        HorizontalAlignment="Right"
-                        Style="{StaticResource StatusbarItem}" />
-                    <Border Margin="1" />
-                    <TextBlock
-                        x:Name="txtSpeedDirectDisplay"
-                        HorizontalAlignment="Right"
-                        Style="{StaticResource StatusbarItem}" />
-                </StackPanel>
+        <materialDesign:Card
+            Margin="12,4,12,12"
+            Padding="16,12"
+            materialDesign:ElevationAssist.Elevation="Dp2"
+            UniformCornerRadius="12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <StackPanel
-                    Width="Auto"
-                    Margin="{StaticResource MarginLeftRight8}"
-                    VerticalAlignment="Center"
-                    DockPanel.Dock="Left">
-                    <TextBlock x:Name="txtInboundDisplay" Style="{StaticResource StatusbarItem}" />
-                    <Border Margin="1" />
-                    <TextBlock x:Name="txtInboundLanDisplay" Style="{StaticResource StatusbarItem}" />
-                </StackPanel>
+                    <!--  Status + current server  -->
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse
+                                x:Name="ellStatus"
+                                Width="12"
+                                Height="12"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Fill="#9E9E9E" />
+                            <TextBlock
+                                x:Name="txtConnectionStatus"
+                                VerticalAlignment="Center"
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Text="未连接" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="txtRunningServerDisplay"
+                            Margin="20,4,0,0"
+                            Cursor="Hand"
+                            Opacity="0.7"
+                            Style="{StaticResource StatusbarItem}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="当前节点（点击测试延迟）" />
+                    </StackPanel>
 
-                <StackPanel
-                    x:Name="spEnableTun"
-                    Width="Auto"
-                    Margin="{StaticResource MarginLeftRight8}"
-                    VerticalAlignment="Center"
-                    DockPanel.Dock="Left"
-                    Orientation="Horizontal">
-                    <TextBlock
-                        Margin="{StaticResource MarginLeftRight8}"
+                    <!--  Delay  -->
+                    <Button
+                        x:Name="btnTestDelay"
+                        Grid.Column="1"
+                        Height="Auto"
+                        Margin="16,0"
+                        Padding="12,4"
                         VerticalAlignment="Center"
-                        Style="{StaticResource StatusbarItem}"
-                        Text="{x:Static resx:ResUI.TbEnableTunAs}" />
-                    <ToggleButton
-                        x:Name="togEnableTun"
-                        Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="{x:Static resx:ResUI.TbEnableTunAs}" />
-                </StackPanel>
+                        Style="{StaticResource MaterialDesignFlatButton}"
+                        ToolTip="点击重新测试延迟">
+                        <StackPanel>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                FontSize="11"
+                                Opacity="0.6"
+                                Text="延迟" />
+                            <TextBlock
+                                x:Name="txtDelay"
+                                HorizontalAlignment="Center"
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                Text="—" />
+                        </StackPanel>
+                    </Button>
 
-                <StackPanel
-                    Margin="{StaticResource MarginLeftRight8}"
-                    VerticalAlignment="Center"
-                    DockPanel.Dock="Left"
-                    Orientation="Horizontal">
-                    <ComboBox
-                        x:Name="cmbSystemProxy"
-                        Width="160"
-                        Margin="{StaticResource MarginLeftRight8}"
-                        materialDesign:HintAssist.Hint="{x:Static resx:ResUI.menuSystemproxy}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.menuSystemproxy}"
-                        FontSize="{DynamicResource StdFontSize}"
-                        Style="{StaticResource MaterialDesignFloatingHintComboBox}">
-                        <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxyClear}" />
-                        <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxySet}" />
-                        <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxyNothing}" />
-                        <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxyPac}" />
-                    </ComboBox>
+                    <!--  Speed  -->
+                    <StackPanel
+                        Grid.Column="2"
+                        Margin="8,0,16,0"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            x:Name="txtSpeedProxyDisplay"
+                            HorizontalAlignment="Right"
+                            Opacity="0.7"
+                            Style="{StaticResource StatusbarItem}" />
+                        <TextBlock
+                            x:Name="txtSpeedDirectDisplay"
+                            Margin="0,2,0,0"
+                            HorizontalAlignment="Right"
+                            Opacity="0.7"
+                            Style="{StaticResource StatusbarItem}" />
+                    </StackPanel>
 
-                    <ComboBox
-                        x:Name="cmbRoutings2"
-                        Width="160"
-                        Margin="{StaticResource MarginLeftRight8}"
-                        materialDesign:HintAssist.Hint="{x:Static resx:ResUI.menuRouting}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.menuRouting}"
-                        DisplayMemberPath="Remarks"
-                        FontSize="{DynamicResource StdFontSize}"
-                        Style="{StaticResource MaterialDesignFloatingHintComboBox}" />
-                </StackPanel>
+                    <!--  One-click connect  -->
+                    <Button
+                        x:Name="btnQuickConnect"
+                        Grid.Column="3"
+                        Width="150"
+                        Height="44"
+                        materialDesign:ButtonAssist.CornerRadius="22"
+                        Style="{StaticResource MaterialDesignRaisedButton}"
+                        ToolTip="一键开启：TUN + 自动配置系统代理 + 全局路由；再次点击全部关闭">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon
+                                x:Name="iconQuickConnect"
+                                Width="20"
+                                Height="20"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Kind="Power" />
+                            <TextBlock
+                                x:Name="txtQuickConnect"
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                Text="一键连接" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
 
-                <StackPanel Margin="{StaticResource MarginLeftRight8}" VerticalAlignment="Center">
-                    <TextBlock x:Name="txtRunningServerDisplay" Style="{StaticResource StatusbarItem}" />
-                    <Border Margin="1" />
-                    <TextBlock x:Name="txtRunningInfoDisplay" Style="{StaticResource StatusbarItem}" />
-                </StackPanel>
-            </DockPanel>
-        </materialDesign:ColorZone>
+                <!--  Advanced (collapsed by default)  -->
+                <Expander
+                    Margin="0,8,0,0"
+                    Padding="0"
+                    materialDesign:ExpanderAssist.HorizontalHeaderPadding="0,4"
+                    Background="Transparent">
+                    <Expander.Header>
+                        <TextBlock
+                            FontSize="13"
+                            Opacity="0.7"
+                            Text="高级设置" />
+                    </Expander.Header>
+                    <StackPanel>
+                    <WrapPanel Margin="0,4,0,0">
+                        <StackPanel
+                            x:Name="spEnableTun"
+                            Margin="0,0,16,0"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource StatusbarItem}"
+                                Text="{x:Static resx:ResUI.TbEnableTunAs}" />
+                            <ToggleButton
+                                x:Name="togEnableTun"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbEnableTunAs}" />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="cmbSystemProxy"
+                            Width="170"
+                            Margin="0,0,16,0"
+                            materialDesign:HintAssist.Hint="{x:Static resx:ResUI.menuSystemproxy}"
+                            AutomationProperties.Name="{x:Static resx:ResUI.menuSystemproxy}"
+                            FontSize="{DynamicResource StdFontSize}"
+                            Style="{StaticResource MaterialDesignFloatingHintComboBox}">
+                            <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxyClear}" />
+                            <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxySet}" />
+                            <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxyNothing}" />
+                            <ComboBoxItem Content="{x:Static resx:ResUI.menuSystemProxyPac}" />
+                        </ComboBox>
+                        <ComboBox
+                            x:Name="cmbRoutings2"
+                            Width="170"
+                            Margin="0,0,16,0"
+                            materialDesign:HintAssist.Hint="{x:Static resx:ResUI.menuRouting}"
+                            AutomationProperties.Name="{x:Static resx:ResUI.menuRouting}"
+                            DisplayMemberPath="Remarks"
+                            FontSize="{DynamicResource StdFontSize}"
+                            Style="{StaticResource MaterialDesignFloatingHintComboBox}" />
+                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="txtInboundDisplay" Style="{StaticResource StatusbarItem}" />
+                            <TextBlock
+                                x:Name="txtInboundLanDisplay"
+                                Margin="0,2,0,0"
+                                Style="{StaticResource StatusbarItem}" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="txtRunningInfoDisplay"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            Opacity="0.7"
+                            Style="{StaticResource StatusbarItem}"
+                            TextWrapping="Wrap" />
+                    </WrapPanel>
+
+                    <!--  Direct list: sites that skip the proxy in quick connect  -->
+                    <DockPanel Margin="0,12,0,0">
+                        <TextBlock
+                            DockPanel.Dock="Top"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Text="直连网站（一键连接时，这些网站不走代理）" />
+                        <TextBlock
+                            Margin="0,2,0,6"
+                            DockPanel.Dock="Top"
+                            FontSize="12"
+                            Opacity="0.6"
+                            Text="每行一个。带点的（如 xiaohongshu.com）= 这个网站和它的所有子域名；不带点的（如 xiaohongshu）= 域名里包含这个词就算。"
+                            TextWrapping="Wrap" />
+                        <Button
+                            x:Name="btnSaveDirectList"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Bottom"
+                            DockPanel.Dock="Right"
+                            Content="保存"
+                            Style="{StaticResource MaterialDesignOutlinedButton}" />
+                        <TextBox
+                            x:Name="txtDirectList"
+                            MinHeight="72"
+                            MaxHeight="140"
+                            Padding="8,6"
+                            AcceptsReturn="True"
+                            FontSize="13"
+                            Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                            TextWrapping="NoWrap"
+                            VerticalScrollBarVisibility="Auto" />
+                    </DockPanel>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </materialDesign:Card>
 
         <tb:TaskbarIcon
             x:Name="tbNotify"

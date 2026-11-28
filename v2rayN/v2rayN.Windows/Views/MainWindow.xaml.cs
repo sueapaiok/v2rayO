@@ -12,6 +12,9 @@ public partial class MainWindow
     private readonly SingleReplaceableDisposable _layoutBindingsDisposable = new();
     private CheckUpdateView? _checkUpdateView;
     private BackupAndRestoreView? _backupAndRestoreView;
+    private GridLength _detailsSize1 = new(1, GridUnitType.Star);
+    private GridLength _detailsSize2 = new(1, GridUnitType.Star);
+    private bool _detailsHidden;
 
     public MainWindow()
     {
@@ -29,6 +32,8 @@ public partial class MainWindow
         menuCheckUpdate.Click += MenuCheckUpdate_Click;
         btnNewUpdate.Click += MenuCheckUpdate_Click;
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
+        togShowDetails.Checked += (_, _) => ApplyDetailsVisibility();
+        togShowDetails.Unchecked += (_, _) => ApplyDetailsVisibility();
 
         pbTheme.Content ??= new ThemeSettingView();
 
@@ -324,6 +329,8 @@ public partial class MainWindow
             ShowHideWindow(false);
         }
         RestoreUI();
+        _detailsHidden = false;
+        ApplyDetailsVisibility();
     }
 
     private void RestoreUI()
@@ -346,6 +353,11 @@ public partial class MainWindow
     private void StorageUI()
     {
         ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
+        if (_detailsHidden)
+        {
+            // Splitter sizes are meaningless while the details panel is collapsed.
+            return;
+        }
 
         if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
         {
@@ -427,6 +439,63 @@ public partial class MainWindow
         }
 
         RestoreUI();
+        togShowDetails.Visibility = orientation == EGirdOrientation.Tab ? Visibility.Collapsed : Visibility.Visible;
+        _detailsHidden = false;
+        ApplyDetailsVisibility();
+    }
+
+    /// <summary>Collapse the log / proxies / connections panel so the server list gets the whole width.</summary>
+    private void ApplyDetailsVisibility()
+    {
+        var hide = togShowDetails.IsChecked != true;
+        var orientation = _config.UiItem.MainGirdOrientation;
+        if (orientation == EGirdOrientation.Tab || hide == _detailsHidden)
+        {
+            return;
+        }
+
+        var zero = new GridLength(0);
+        if (orientation == EGirdOrientation.Horizontal)
+        {
+            var cols = gridMain.ColumnDefinitions;
+            if (hide)
+            {
+                _detailsSize1 = cols[0].Width;
+                _detailsSize2 = cols[2].Width;
+                cols[0].Width = new GridLength(1, GridUnitType.Star);
+                cols[1].Width = zero;
+                cols[2].Width = zero;
+            }
+            else
+            {
+                cols[0].Width = _detailsSize1;
+                cols[1].Width = new GridLength(10);
+                cols[2].Width = _detailsSize2;
+            }
+            splitMain.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+            tabMain.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        }
+        else if (orientation == EGirdOrientation.Vertical)
+        {
+            var rows = gridMain1.RowDefinitions;
+            if (hide)
+            {
+                _detailsSize1 = rows[0].Height;
+                _detailsSize2 = rows[2].Height;
+                rows[0].Height = new GridLength(1, GridUnitType.Star);
+                rows[1].Height = zero;
+                rows[2].Height = zero;
+            }
+            else
+            {
+                rows[0].Height = _detailsSize1;
+                rows[1].Height = new GridLength(10);
+                rows[2].Height = _detailsSize2;
+            }
+            splitMain1.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+            tabMain1.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        }
+        _detailsHidden = hide;
     }
 
     private void AddHelpMenuItem()

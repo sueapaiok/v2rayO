@@ -91,6 +91,41 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     #endregion UI
 
+    #region Quick connect
+
+    /// <summary>True when TUN is on or the system proxy is pointed at v2rayN.</summary>
+    [Reactive]
+    public partial bool IsConnected { get; set; }
+
+    [Reactive]
+    public partial string ConnectionStatusText { get; set; }
+
+    [Reactive]
+    public partial string DelayDisplay { get; set; }
+
+    [Reactive]
+    public partial bool QuickConnectBusy { get; set; }
+
+    public ReactiveCommand<RxVoid, RxVoid> QuickConnectToggleCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> TestDelayCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> SaveDirectListCmd { get; }
+
+    /// <summary>Sites that skip the proxy in quick connect, one per line.</summary>
+    [Reactive]
+    public partial string DirectListText { get; set; }
+
+    /// <summary>0 = off, 1 = on but not verified yet, 2 = on and the latency test passed, 3 = on but the test failed.</summary>
+    [Reactive]
+    public partial int ConnectionState { get; set; }
+
+    // Routing that was active before quick connect switched to Global, restored on disconnect.
+    private string? _routingBeforeQuickConnect;
+
+    // Result of the last real-connection test: null = not tested since the mode changed.
+    private bool? _lastTestOk;
+
+    #endregion Quick connect
+
     public StatusBarViewModel()
     {
         _config = ConfigTextHandler.Config;
@@ -121,6 +156,33 @@ public partial class StatusBarViewModel : MyReactiveObject
 
         this.WhenAnyValue(x => x.EnableTun)
             .SubscribeAsync(async _ => await DoEnableTun());
+
+        ConnectionStatusText = "未连接";
+        DelayDisplay = "—";
+        this.WhenAnyValue(x => x.EnableTun, x => x.BlSystemProxySet, x => x.BlSystemProxyPac,
+                (tun, set, pac) => tun || set || pac)
+            .Subscribe(connected =>
+            {
+                if (IsConnected != connected)
+                {
+                    _lastTestOk = null;
+                }
+                IsConnected = connected;
+                UpdateConnectionStatus();
+            });
+
+        QuickConnectToggleCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await QuickConnectToggle();
+        });
+        TestDelayCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await TestServerAvailability();
+        });
+        SaveDirectListCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await SaveDirectList();
+        });
 
         CopyProxyCmdToClipboardCmd = ReactiveCommand.CreateFromTask(async () =>
         {
@@ -202,6 +264,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         await ConfigDbHandler.InitBuiltinRouting();
         await RefreshRoutingsMenu();
         await InboundDisplayStatus();
+        await LoadDirectList();
         // The view refreshes its icon on initialization; interaction handlers are not registered yet.
         await ChangeSystemProxyAsync(_config.SystemProxyItem.SysProxyType, false);
     }
@@ -267,13 +330,19 @@ public partial class StatusBarViewModel : MyReactiveObject
         var item = await ConfigTextHandler.GetDefaultServer();
         if (item == null)
         {
+            SetDelayDisplay("—");
+            SetTestResult(false);
             return null;
         }
 
         await TestServerAvailabilitySub(ResUI.Speedtesting);
+        SetDelayDisplay("测试中…");
+        SetTestResult(null);
 
         var result = await Task.Run(ConnectionHandler.RunAvailabilityCheck);
         var msg = string.Format(ResUI.TestMeOutput, result.Time, result.Ip);
+        SetDelayDisplay(result.Time > 0 ? $"{result.Time} ms" : "超时");
+        SetTestResult(result.Time > 0);
 
         var ip = result.GetValidIp();
         if (ip.IsNotEmpty())
@@ -304,6 +373,314 @@ public partial class StatusBarViewModel : MyReactiveObject
         RunningInfoDisplay = msg;
         await Task.CompletedTask;
     }
+
+    private void SetDelayDisplay(string text)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() => DelayDisplay = text);
+    }
+
+    private void SetTestResult(bool? ok)
+    {
+        RxSchedulers.MainThreadScheduler.Schedule(() =>
+        {
+            _lastTestOk = ok;
+            UpdateConnectionStatus();
+        });
+    }
+
+    /// <summary>Status reflects whether traffic really gets through, not just whether the proxy/TUN switches are on.</summary>
+    private void UpdateConnectionStatus()
+    {
+        if (!IsConnected)
+        {
+            ConnectionState = 0;
+            ConnectionStatusText = "未连接";
+            return;
+        }
+        switch (_lastTestOk)
+        {
+            case true:
+                ConnectionState = 2;
+                ConnectionStatusText = "已连接";
+                break;
+
+            case false:
+                ConnectionState = 3;
+                ConnectionStatusText = "已开启，但无法连通";
+                break;
+
+            default:
+                ConnectionState = 1;
+                ConnectionStatusText = "连接中…";
+                break;
+        }
+    }
+
+    #region Quick connect
+
+    private async Task QuickConnectToggle()
+    {
+        if (QuickConnectBusy)
+        {
+            return;
+        }
+        QuickConnectBusy = true;
+        try
+        {
+            if (IsConnected)
+            {
+                await QuickDisconnect();
+            }
+            else
+            {
+                await QuickConnect();
+            }
+        }
+        finally
+        {
+            QuickConnectBusy = false;
+        }
+    }
+
+    /// <summary>One click: Global routing + auto system proxy + TUN, then reload the core once.</summary>
+    private async Task QuickConnect()
+    {
+        var routings = await ConfigDbQuery.RoutingItems();
+        var active = routings.FirstOrDefault(t => t.IsActive == true);
+        // "Global + direct list" routing; falls back to the built-in Global one if it cannot be created.
+        var global = await EnsureQuickRouting() ?? routings.FirstOrDefault(t => IsGlobalRouting(t.Remarks));
+        if (global != null && active?.Id != global.Id)
+        {
+            _routingBeforeQuickConnect = active?.Id;
+            await ConfigDbHandler.SetDefaultRouting(global);
+        }
+
+        _config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedChange;
+
+        if (!AllowEnableTun() && Utils.IsWindows())
+        {
+            // TUN needs administrator rights: persist the choices and restart elevated,
+            // the constructor turns TUN back on when it starts as admin.
+            _config.TunModeItem.EnableTun = true;
+            await ConfigTextHandler.SaveConfig();
+            await AppManager.Instance.RebootAsAdmin();
+            return;
+        }
+
+        // Write config first so the reactive handlers see no change and skip their own reloads.
+        _config.TunModeItem.EnableTun = true;
+        EnableTun = true;
+        await ChangeSystemProxyAsync(ESysProxyType.ForcedChange, true);
+        SystemProxySelected = (int)ESysProxyType.ForcedChange;
+        await RefreshRoutingsMenu();
+        await ConfigTextHandler.SaveConfig();
+
+        SetDelayDisplay("测试中…");
+        NoticeManager.Instance.SendMessageEx("一键连接：已开启 TUN + 自动配置系统代理 + 全局");
+        ReloadRequested.Publish();
+    }
+
+    /// <summary>Turn TUN and the system proxy off and restore the previous routing.</summary>
+    private async Task QuickDisconnect()
+    {
+        var routings = await ConfigDbQuery.RoutingItems();
+        var active = routings.FirstOrDefault(t => t.IsActive == true);
+        if (active != null && IsGlobalRouting(active.Remarks))
+        {
+            var restore = routings.FirstOrDefault(t => t.Id == _routingBeforeQuickConnect)
+                          ?? routings.FirstOrDefault(t => !IsGlobalRouting(t.Remarks));
+            if (restore != null)
+            {
+                await ConfigDbHandler.SetDefaultRouting(restore);
+            }
+        }
+        _routingBeforeQuickConnect = null;
+
+        _config.TunModeItem.EnableTun = false;
+        EnableTun = false;
+        _config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedClear;
+        await ChangeSystemProxyAsync(ESysProxyType.ForcedClear, true);
+        SystemProxySelected = (int)ESysProxyType.ForcedClear;
+        await RefreshRoutingsMenu();
+        await ConfigTextHandler.SaveConfig();
+
+        SetDelayDisplay("—");
+        NoticeManager.Instance.SendMessageEx("一键连接：已断开");
+        ReloadRequested.Publish();
+    }
+
+    private static bool IsGlobalRouting(string? remarks)
+    {
+        return remarks != null
+               && (remarks.Contains("Global", StringComparison.OrdinalIgnoreCase) || remarks.Contains("全局"));
+    }
+
+    #endregion Quick connect
+
+    #region Direct list (sites that bypass the proxy in quick connect)
+
+    private const string QuickRoutingRemarks = "一键连接(全局+直连名单)";
+    private const string DirectRuleRemarks = "直连名单";
+    private static readonly string[] _defaultDirectList = ["xiaohongshu.com", "xhscdn.com", "xhslink.com"];
+
+    /// <summary>
+    /// Returns the quick-connect routing, creating it on first use:
+    /// the user's direct list first, then the same rules as the built-in Global routing.
+    /// </summary>
+    private async Task<RoutingItem?> EnsureQuickRouting()
+    {
+        var routings = await ConfigDbQuery.RoutingItems();
+        var existing = routings.FirstOrDefault(t => t.Remarks == QuickRoutingRemarks);
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        var globalRules = JsonUtils.Deserialize<List<RulesItem>>(EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global")) ?? [];
+        var rules = new List<RulesItem> { BuildDirectRule(_defaultDirectList.ToList()) };
+        rules.AddRange(globalRules);
+
+        var item = new RoutingItem
+        {
+            Remarks = QuickRoutingRemarks,
+            Url = string.Empty,
+            Sort = routings.Count + 1,
+        };
+        if (await ConfigDbHandler.AddBatchRoutingRules(item, JsonUtils.Serialize(rules, false)) != 0)
+        {
+            return null;
+        }
+        await RefreshRoutingsMenu();
+        return item;
+    }
+
+    private static RulesItem BuildDirectRule(List<string> domains)
+    {
+        return new RulesItem
+        {
+            Remarks = DirectRuleRemarks,
+            OutboundTag = Global.DirectTag,
+            Domain = domains,
+            // A rule with no domains would match everything, so keep it off while the list is empty.
+            Enabled = domains.Count > 0,
+        };
+    }
+
+    /// <summary>
+    /// "xiaohongshu.com" -> domain:xiaohongshu.com (the site and every subdomain);
+    /// "xiaohongshu" (no dot) -> keyword:xiaohongshu (any domain containing it);
+    /// entries that already carry a prefix (domain:, keyword:, full:, regexp:, geosite:) are kept as-is.
+    /// </summary>
+    public static List<string> ParseDirectList(string? text)
+    {
+        var result = new List<string>();
+        foreach (var raw in (text ?? string.Empty).Split(['\r', '\n', ',', '，', ' '], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = raw.Trim();
+            if (line.IsNullOrEmpty() || line.StartsWith('#'))
+            {
+                continue;
+            }
+            if (line.Contains("://"))
+            {
+                // Pasted a full link: keep only the host.
+                line = Uri.TryCreate(line, UriKind.Absolute, out var uri) ? uri.Host : line;
+            }
+            else if (!line.Contains(':'))
+            {
+                line = line.Split('/')[0];
+            }
+            line = line.TrimStart('*', '.');
+            if (line.StartsWith("www.", StringComparison.OrdinalIgnoreCase) && line.Count(c => c == '.') >= 2)
+            {
+                // www.example.com -> example.com so the whole site matches.
+                line = line[4..];
+            }
+
+            string entry;
+            if (line.Contains(':'))
+            {
+                entry = line;
+            }
+            else if (line.Contains('.'))
+            {
+                entry = $"domain:{line.ToLowerInvariant()}";
+            }
+            else
+            {
+                entry = $"keyword:{line.ToLowerInvariant()}";
+            }
+            if (!result.Contains(entry))
+            {
+                result.Add(entry);
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Inverse of <see cref="ParseDirectList"/> for display: hides the prefixes it adds itself.</summary>
+    private static string FormatDirectList(IEnumerable<string>? domains)
+    {
+        var lines = (domains ?? []).Select(d =>
+            d.StartsWith("domain:") ? d["domain:".Length..]
+            : d.StartsWith("keyword:") && !d.Contains('.') ? d["keyword:".Length..]
+            : d);
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private async Task LoadDirectList()
+    {
+        var routings = await ConfigDbQuery.RoutingItems();
+        var quick = routings.FirstOrDefault(t => t.Remarks == QuickRoutingRemarks);
+        if (quick == null)
+        {
+            DirectListText = string.Join(Environment.NewLine, _defaultDirectList);
+            return;
+        }
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(quick.RuleSet) ?? [];
+        DirectListText = FormatDirectList(rules.FirstOrDefault(t => t.Remarks == DirectRuleRemarks)?.Domain);
+    }
+
+    private async Task SaveDirectList()
+    {
+        var quick = await EnsureQuickRouting();
+        if (quick == null)
+        {
+            NoticeManager.Instance.Enqueue("直连名单保存失败");
+            return;
+        }
+
+        var domains = ParseDirectList(DirectListText);
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(quick.RuleSet) ?? [];
+        var directRule = rules.FirstOrDefault(t => t.Remarks == DirectRuleRemarks);
+        if (directRule == null)
+        {
+            directRule = BuildDirectRule(domains);
+            directRule.Id = Utils.GetGuid(false);
+            rules.Insert(0, directRule);
+        }
+        else
+        {
+            directRule.Domain = domains;
+            directRule.Enabled = domains.Count > 0;
+        }
+
+        quick.RuleSet = JsonUtils.Serialize(rules, false);
+        quick.RuleNum = rules.Count;
+        await ConfigDbHandler.SaveRoutingItem(quick);
+
+        DirectListText = FormatDirectList(domains);
+        NoticeManager.Instance.Enqueue($"直连名单已保存（{domains.Count} 条）");
+
+        var active = (await ConfigDbQuery.RoutingItems()).FirstOrDefault(t => t.IsActive == true);
+        if (active?.Id == quick.Id)
+        {
+            // Rules of the routing in use changed: regenerate the core config.
+            ReloadRequested.Publish();
+        }
+    }
+
+    #endregion Direct list
 
     #region System proxy and Routings
 

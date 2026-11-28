@@ -12,6 +12,10 @@ public partial class ProfilesView
     private static Config _config;
     private static readonly string _tag = "ProfilesView";
 
+    // Columns kept in the compact view; everything else only shows with "显示全部列".
+    private static readonly HashSet<string> _compactColumns = ["ConfigType", "Remarks", "SubRemarks", "DelayVal", "SpeedVal"];
+    private readonly Dictionary<string, Visibility> _fullColumnVisibility = [];
+
     public ProfilesView()
     {
         InitializeComponent();
@@ -25,6 +29,8 @@ public partial class ProfilesView
         lstProfiles.SelectionChanged += LstProfiles_SelectionChanged;
         lstProfiles.LoadingRow += LstProfiles_LoadingRow;
         menuSelectAll.Click += menuSelectAll_Click;
+        togShowAllColumns.Checked += (_, _) => ApplyColumnMode();
+        togShowAllColumns.Unchecked += (_, _) => ApplyColumnMode();
 
         if (_config.UiItem.EnableDragDropSort)
         {
@@ -152,6 +158,7 @@ public partial class ProfilesView
         });
 
         RestoreUI();
+        ApplyColumnMode();
     }
 
     #region Event
@@ -364,17 +371,58 @@ public partial class ProfilesView
         }
     }
 
+    private void ApplyColumnMode()
+    {
+        var showAll = togShowAllColumns.IsChecked == true;
+        foreach (var col in lstProfiles.Columns.Cast<MyDGTextColumn>())
+        {
+            if (_compactColumns.Contains(col.ExName))
+            {
+                continue;
+            }
+            if (showAll)
+            {
+                if (_fullColumnVisibility.TryGetValue(col.ExName, out var vis))
+                {
+                    col.Visibility = vis;
+                }
+            }
+            else
+            {
+                _fullColumnVisibility.TryAdd(col.ExName, col.Visibility);
+                col.Visibility = Visibility.Collapsed;
+            }
+        }
+        if (showAll)
+        {
+            _fullColumnVisibility.Clear();
+        }
+    }
+
     private void StorageUI()
     {
         try
         {
+            var previous = _config.UiItem.MainColumnItem?.Where(t => t.Name != null).DistinctBy(t => t.Name).ToDictionary(t => t.Name, t => t.Width) ?? [];
             List<ColumnItem> lvColumnItem = [];
             foreach (var item2 in lstProfiles.Columns.Cast<MyDGTextColumn>())
             {
+                int width;
+                if (_fullColumnVisibility.TryGetValue(item2.ExName, out var fullVis))
+                {
+                    // Hidden only by the compact view: keep the user's saved width/visibility.
+                    width = fullVis == Visibility.Visible
+                        ? (previous.TryGetValue(item2.ExName, out var w) && w > 0 ? w : (int)item2.Width.DisplayValue)
+                        : -1;
+                }
+                else
+                {
+                    width = (int)(item2.Visibility == Visibility.Visible ? item2.ActualWidth : -1);
+                }
                 lvColumnItem.Add(new()
                 {
                     Name = item2.ExName,
-                    Width = (int)(item2.Visibility == Visibility.Visible ? item2.ActualWidth : -1),
+                    Width = width,
                     Index = item2.DisplayIndex
                 });
             }

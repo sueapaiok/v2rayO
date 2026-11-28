@@ -10,8 +10,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <materialDesign:BundledTheme
                     BaseTheme="Light"
-                    PrimaryColor="Blue"
-                    SecondaryColor="Lime" />
+                    PrimaryColor="Indigo"
+                    SecondaryColor="Teal" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign2.Defaults.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <system:Double x:Key="MenuItemHeight">32</system:Double>
@@ -203,6 +203,28 @@
                 <Setter Property="FontSize" Value="{DynamicResource StdFontSize-1}" />
             </Style>
 
+            <!--  One look for every icon-only action  -->
+            <Style
+                x:Key="ToolIconButton"
+                BasedOn="{StaticResource MaterialDesignIconButton}"
+                TargetType="{x:Type Button}">
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="2,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+            </Style>
+            <Style
+                x:Key="ToolIconToggle"
+                BasedOn="{StaticResource MaterialDesignFlatToggleButton}"
+                TargetType="{x:Type ToggleButton}">
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="2,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
             <Style
                 x:Key="WindowGlobal"
                 BasedOn="{StaticResource {x:Type Window}}"
