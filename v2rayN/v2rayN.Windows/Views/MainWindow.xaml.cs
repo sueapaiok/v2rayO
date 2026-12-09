@@ -547,14 +547,14 @@ public partial class MainWindow
         {
             PlacementTarget = btn,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-            Style = (Style)FindResource("DefContextMenu"),
+            Style = (Style)FindResource("DesignContextMenu"),
         };
         void Add(string header, Func<Task> action, bool danger = false)
         {
-            var mi = new MenuItem { Header = header, Height = (double)FindResource("MenuItemHeight") };
+            var mi = new MenuItem { Header = header, Style = (Style)FindResource("DesignMenuItem") };
             if (danger)
             {
-                mi.Foreground = new SolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F));
+                mi.Foreground = new SolidColorBrush(Color.FromRgb(0xB4, 0x23, 0x23));
             }
             mi.Click += async (_, _) => await action();
             menu.Items.Add(mi);
@@ -563,7 +563,7 @@ public partial class MainWindow
         Add("编辑", pvm.EditServerAsync);
         Add("复制分享链接", () => pvm.Export2ShareUrlAsync(false));
         Add("显示二维码", pvm.ShareServerAsync);
-        menu.Items.Add(new Separator());
+        menu.Items.Add(new Separator { Style = (Style)FindResource("DesignMenuSeparator") });
         Add("删除", pvm.RemoveServerAsync, true);
         menu.IsOpen = true;
     }

@@ -90,10 +90,17 @@
                                 Visibility="Hidden" />
                             <Menu Style="{StaticResource ToolbarMenu}">
                                 <MenuItem
-                                    Height="40"
-                                    Padding="10,0"
                                     AutomationProperties.Name="更多"
+                                    Style="{StaticResource DotsMenuItem}"
                                     ToolTip="更多">
+                                    <MenuItem.Resources>
+                                        <Style BasedOn="{StaticResource DesignMenuItem}" TargetType="{x:Type MenuItem}" />
+                                        <Style BasedOn="{StaticResource DesignMenuSeparator}" TargetType="{x:Type Separator}" />
+                                        <Style
+                                            x:Key="{x:Static MenuItem.SeparatorStyleKey}"
+                                            BasedOn="{StaticResource DesignMenuSeparator}"
+                                            TargetType="{x:Type Separator}" />
+                                    </MenuItem.Resources>
                                     <MenuItem.Header>
                                         <materialDesign:PackIcon
                                             Width="22"
@@ -102,125 +109,125 @@
                                             Kind="DotsVertical" />
                                     </MenuItem.Header>
                                     <!--  导入  -->
-                                <MenuItem x:Name="menuAddServerViaClipboard" Height="{StaticResource MenuItemHeight}" Header="从剪贴板导入" InputGestureText="Ctrl+V" />
-                                <MenuItem x:Name="menuAddServerViaScan" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuAddServerViaScan}" InputGestureText="Ctrl+S" />
-                                <MenuItem x:Name="menuAddServerViaImage" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
-                                        <MenuItem Height="{StaticResource MenuItemHeight}" Header="手动添加节点">
+                                <MenuItem x:Name="menuAddServerViaClipboard" Header="从剪贴板导入" InputGestureText="Ctrl+V" />
+                                <MenuItem x:Name="menuAddServerViaScan" Header="{x:Static resx:ResUI.menuAddServerViaScan}" InputGestureText="Ctrl+S" />
+                                <MenuItem x:Name="menuAddServerViaImage" Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
+                                        <MenuItem Header="手动添加节点">
                                             <MenuItem
                                                 x:Name="menuAddCustomServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddCustomServer}" />
                                             <MenuItem
                                                 x:Name="menuAddPolicyGroupServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}" />
                                             <MenuItem
                                                 x:Name="menuAddProxyChainServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddProxyChainServer}" />
                                             <MenuItem
                                                 x:Name="menuAddCustomOutboundServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}" />
-                                            <Separator Margin="-40,5" />
+                                            <Separator />
                                             <MenuItem
                                                 x:Name="menuAddVmessServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddVmessServer}" />
                                             <MenuItem
                                                 x:Name="menuAddVlessServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddVlessServer}" />
                                             <MenuItem
                                                 x:Name="menuAddShadowsocksServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddShadowsocksServer}" />
                                             <MenuItem
                                                 x:Name="menuAddTrojanServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddTrojanServer}" />
                                             <MenuItem
                                                 x:Name="menuAddHysteria2Server"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddHysteria2Server}" />
                                             <MenuItem
                                                 x:Name="menuAddWireguardServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddWireguardServer}" />
                                             <MenuItem
                                                 x:Name="menuAddMasqueServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddMasqueServer}" />
                                             <MenuItem
                                                 x:Name="menuAddSocksServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddSocksServer}" />
                                             <MenuItem
                                                 x:Name="menuAddHttpServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddHttpServer}" />
-                                            <Separator Margin="-40,5" />
+                                            <Separator />
                                             <MenuItem
                                                 x:Name="menuAddTuicServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddTuicServer}" />
                                             <MenuItem
                                                 x:Name="menuAddAnytlsServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddAnytlsServer}" />
                                             <MenuItem
                                                 x:Name="menuAddNaiveServer"
-                                                Height="{StaticResource MenuItemHeight}"
+                                               
                                                 Header="{x:Static resx:ResUI.menuAddNaiveServer}" />
                                         </MenuItem>
-                                    <Separator Margin="-40,5" />
+                                    <Separator />
                                     <!--  订阅  -->
-                                <MenuItem x:Name="menuSubSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubSetting}" />
-                                <MenuItem x:Name="menuSubUpdate" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubUpdate}" />
-                                <MenuItem x:Name="menuSubUpdateViaProxy" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
-                                    <MenuItem Height="{StaticResource MenuItemHeight}" Header="按分组更新订阅">
-                                <MenuItem x:Name="menuSubGroupUpdate" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubGroupUpdate}" />
-                                <MenuItem x:Name="menuSubGroupUpdateViaProxy" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubGroupUpdateViaProxy}" />
+                                <MenuItem x:Name="menuSubSetting" Header="{x:Static resx:ResUI.menuSubSetting}" />
+                                <MenuItem x:Name="menuSubUpdate" Header="{x:Static resx:ResUI.menuSubUpdate}" />
+                                <MenuItem x:Name="menuSubUpdateViaProxy" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
+                                    <MenuItem Header="按分组更新订阅">
+                                <MenuItem x:Name="menuSubGroupUpdate" Header="{x:Static resx:ResUI.menuSubGroupUpdate}" />
+                                <MenuItem x:Name="menuSubGroupUpdateViaProxy" Header="{x:Static resx:ResUI.menuSubGroupUpdateViaProxy}" />
                                     </MenuItem>
-                                    <Separator Margin="-40,5" />
+                                    <Separator />
                                     <!--  设置  -->
-                                <MenuItem x:Name="menuOptionSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuOptionSetting}" />
-                                <MenuItem x:Name="menuRoutingSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRoutingSetting}" />
-                                <MenuItem x:Name="menuDNSSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuDNSSetting}" />
-                                <MenuItem x:Name="menuTheme" Height="{StaticResource MenuItemHeight}" Header="外观…" />
-                                    <MenuItem Height="{StaticResource MenuItemHeight}" Header="更多设置">
-                                <MenuItem x:Name="menuFullConfigTemplate" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuFullConfigTemplate}" />
-                                <MenuItem x:Name="menuGlobalHotkeySetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuGlobalHotkeySetting}" />
-                                <MenuItem x:Name="menuSettingsSetUWP" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.TbSettingsSetUWP}" />
-                                <MenuItem x:Name="menuClearServerStatistics" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuClearServerStatistics}" />
-                                        <MenuItem Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresets}">
-                                <MenuItem x:Name="menuRegionalPresetsDefault" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresetsDefault}" />
-                                <MenuItem x:Name="menuRegionalPresetsRussia" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresetsRussia}" />
-                                <MenuItem x:Name="menuRegionalPresetsIran" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresetsIran}" />
+                                <MenuItem x:Name="menuOptionSetting" Header="{x:Static resx:ResUI.menuOptionSetting}" />
+                                <MenuItem x:Name="menuRoutingSetting" Header="{x:Static resx:ResUI.menuRoutingSetting}" />
+                                <MenuItem x:Name="menuDNSSetting" Header="{x:Static resx:ResUI.menuDNSSetting}" />
+                                <MenuItem x:Name="menuTheme" Header="外观…" />
+                                    <MenuItem Header="更多设置">
+                                <MenuItem x:Name="menuFullConfigTemplate" Header="{x:Static resx:ResUI.menuFullConfigTemplate}" />
+                                <MenuItem x:Name="menuGlobalHotkeySetting" Header="{x:Static resx:ResUI.menuGlobalHotkeySetting}" />
+                                <MenuItem x:Name="menuSettingsSetUWP" Header="{x:Static resx:ResUI.TbSettingsSetUWP}" />
+                                <MenuItem x:Name="menuClearServerStatistics" Header="{x:Static resx:ResUI.menuClearServerStatistics}" />
+                                        <MenuItem Header="{x:Static resx:ResUI.menuRegionalPresets}">
+                                <MenuItem x:Name="menuRegionalPresetsDefault" Header="{x:Static resx:ResUI.menuRegionalPresetsDefault}" />
+                                <MenuItem x:Name="menuRegionalPresetsRussia" Header="{x:Static resx:ResUI.menuRegionalPresetsRussia}" />
+                                <MenuItem x:Name="menuRegionalPresetsIran" Header="{x:Static resx:ResUI.menuRegionalPresetsIran}" />
                                         </MenuItem>
-                                <MenuItem x:Name="menuRebootAsAdmin" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRebootAsAdmin}" />
-                                <MenuItem x:Name="menuBackupAndRestore" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
-                                <MenuItem x:Name="menuOpenTheFileLocation" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuOpenTheFileLocation}" />
+                                <MenuItem x:Name="menuRebootAsAdmin" Header="{x:Static resx:ResUI.menuRebootAsAdmin}" />
+                                <MenuItem x:Name="menuBackupAndRestore" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
+                                <MenuItem x:Name="menuOpenTheFileLocation" Header="{x:Static resx:ResUI.menuOpenTheFileLocation}" />
                                     </MenuItem>
                                     <MenuItem
                                         x:Name="menuDetailsView"
-                                        Height="{StaticResource MenuItemHeight}"
+                                       
                                         Header="完整视图（全部节点 / 日志）"
                                         IsCheckable="True" />
-                                    <Separator Margin="-40,5" />
+                                    <Separator />
                                     <!--  其他  -->
-                                    <MenuItem x:Name="menuReload" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuReload}" InputGestureText="F5" />
-                                    <MenuItem x:Name="menuHelp" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuHelp}">
+                                    <MenuItem x:Name="menuReload" Header="{x:Static resx:ResUI.menuReload}" InputGestureText="F5" />
+                                    <MenuItem x:Name="menuHelp" Header="{x:Static resx:ResUI.menuHelp}">
                                         <MenuItem x:Name="menuCheckUpdate" Header="{x:Static resx:ResUI.menuCheckUpdate}" />
-                                        <Separator Margin="-40,5" />
+                                        <Separator />
                                     </MenuItem>
-                                <MenuItem x:Name="menuPromotion" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuPromotion}" />
-                                <MenuItem x:Name="menuClose" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuClose}" />
-                                    <Separator Margin="-40,5" />
+                                <MenuItem x:Name="menuPromotion" Header="{x:Static resx:ResUI.menuPromotion}" />
+                                <MenuItem x:Name="menuClose" Header="{x:Static resx:ResUI.menuClose}" />
+                                    <Separator />
                                     <MenuItem
                                         x:Name="menuExitApp"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Foreground="#D32F2F"
+                                       
+                                        Foreground="#B42323"
                                         Header="退出 v2rayN" />
                                 </MenuItem>
                             </Menu>
@@ -540,7 +547,10 @@
 
                     <materialDesign:Snackbar
                         x:Name="MainSnackbar"
-                        Grid.RowSpan="2" MessageQueue="{materialDesign:MessageQueue}" />
+                        Grid.RowSpan="2"
+                        Margin="0,0,0,24"
+                        materialDesign:ElevationAssist.Elevation="Dp0"
+                        MessageQueue="{materialDesign:MessageQueue}" />
                 </Grid>
             </DockPanel>
         </Grid>

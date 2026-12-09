@@ -393,6 +393,214 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <!--  Design menus: white, radius 12, soft shadow, 38px items, hint text on the right  -->
+            <Style x:Key="DesignMenuSeparator" TargetType="{x:Type Separator}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type Separator}">
+                            <Border
+                                Height="1"
+                                Margin="6,4"
+                                Background="#EEF0F3" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="DesignMenuItem" TargetType="{x:Type MenuItem}">
+                <Setter Property="Foreground" Value="#171A21" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Height" Value="38" />
+                <Setter Property="MinWidth" Value="220" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type MenuItem}">
+                            <Grid SnapsToDevicePixels="True">
+                                <Border
+                                    x:Name="bd"
+                                    Padding="10,0"
+                                    Background="Transparent"
+                                    CornerRadius="8">
+                                    <DockPanel>
+                                        <Path
+                                            x:Name="arrow"
+                                            Margin="16,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Data="M0,0 L4,4 L0,8"
+                                            DockPanel.Dock="Right"
+                                            Stroke="#8A909C"
+                                            StrokeEndLineCap="Round"
+                                            StrokeLineJoin="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeThickness="1.6"
+                                            Visibility="Collapsed" />
+                                        <TextBlock
+                                            x:Name="gesture"
+                                            Margin="16,0,0,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Right"
+                                            FontSize="12"
+                                            Foreground="#8A909C"
+                                            Text="{TemplateBinding InputGestureText}" />
+                                        <Path
+                                            x:Name="check"
+                                            Width="14"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Data="M1,5 L5,9 L13,1"
+                                            DockPanel.Dock="Left"
+                                            Stroke="#3A49C0"
+                                            StrokeEndLineCap="Round"
+                                            StrokeLineJoin="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeThickness="2"
+                                            Visibility="Collapsed" />
+                                        <ContentPresenter
+                                            VerticalAlignment="Center"
+                                            ContentSource="Header"
+                                            RecognizesAccessKey="True" />
+                                    </DockPanel>
+                                </Border>
+                                <Popup
+                                    x:Name="PART_Popup"
+                                    AllowsTransparency="True"
+                                    Focusable="False"
+                                    HorizontalOffset="-8"
+                                    IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                    Placement="Right"
+                                    PopupAnimation="None"
+                                    VerticalOffset="-21">
+                                    <Border
+                                            Margin="12,2,12,24"
+                                            Padding="6"
+                                            Background="White"
+                                            BorderBrush="#E3E6EB"
+                                            BorderThickness="1"
+                                            CornerRadius="12">
+                                            <Border.Effect>
+                                                <DropShadowEffect
+                                                    BlurRadius="28"
+                                                    Direction="270"
+                                                    Opacity="0.14"
+                                                    ShadowDepth="12"
+                                                    Color="#171A21" />
+                                            </Border.Effect>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                            </ScrollViewer>
+                                        </Border>
+                                </Popup>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Role" Value="SubmenuHeader">
+                                    <Setter TargetName="arrow" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="gesture" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="#F1F3F6" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="check" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.4" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!--  The header's ⋯ button: opens a design menu right-aligned under it  -->
+            <Style x:Key="DotsMenuItem" TargetType="{x:Type MenuItem}">
+                <Setter Property="Foreground" Value="#5A6170" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type MenuItem}">
+                            <Grid>
+                                <Border
+                                    x:Name="bd"
+                                    Width="40"
+                                    Height="40"
+                                    Background="Transparent"
+                                    CornerRadius="10">
+                                    <ContentPresenter
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        ContentSource="Header" />
+                                </Border>
+                                <Popup
+                                    x:Name="PART_Popup"
+                                    AllowsTransparency="True"
+                                    Focusable="False"
+                                    HorizontalOffset="-204"
+                                    IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                    Placement="Bottom"
+                                    PopupAnimation="None">
+                                    <Border
+                                            MinWidth="232"
+                                            Margin="12,2,12,24"
+                                            Padding="6"
+                                            Background="White"
+                                            BorderBrush="#E3E6EB"
+                                            BorderThickness="1"
+                                            CornerRadius="12">
+                                            <Border.Effect>
+                                                <DropShadowEffect
+                                                    BlurRadius="28"
+                                                    Direction="270"
+                                                    Opacity="0.14"
+                                                    ShadowDepth="12"
+                                                    Color="#171A21" />
+                                            </Border.Effect>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                            </ScrollViewer>
+                                        </Border>
+                                </Popup>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="#F1F3F6" />
+                                </Trigger>
+                                <Trigger Property="IsSubmenuOpen" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="#F1F3F6" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="DesignContextMenu" TargetType="{x:Type ContextMenu}">
+                <Setter Property="Foreground" Value="#171A21" />
+                <Setter Property="HasDropShadow" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ContextMenu}">
+                            <Border
+                                            MinWidth="184"
+                                            Margin="12,2,12,24"
+                                            Padding="6"
+                                            Background="White"
+                                            BorderBrush="#E3E6EB"
+                                            BorderThickness="1"
+                                            CornerRadius="12">
+                                            <Border.Effect>
+                                                <DropShadowEffect
+                                                    BlurRadius="28"
+                                                    Direction="270"
+                                                    Opacity="0.14"
+                                                    ShadowDepth="12"
+                                                    Color="#171A21" />
+                                            </Border.Effect>
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                            </ScrollViewer>
+                                        </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <!--  White dropdown (design: 36px, radius 8, 13px, white popup without shadow)  -->
             <Style x:Key="WhiteCombo" TargetType="{x:Type ComboBox}">
                 <Setter Property="Foreground" Value="#171A21" />

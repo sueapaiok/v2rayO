@@ -234,7 +234,7 @@ public partial class StatusBarView
     {
         public bool IsKeyword => !Label.Contains('.') && !Label.Contains(':');
     }
-    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     private string? _undoText;
 
     private static List<string> SplitLines(string? text)
@@ -259,7 +259,7 @@ public partial class StatusBarView
             : $"{lines.Count} 个 · 这些网站不走代理";
     }
 
-    private async Task SaveDirectAsync(string newText, string toast, string? undoText)
+    private async Task SaveDirectAsync(string newText, string? toast, string? undoText)
     {
         if (ViewModel == null)
         {
@@ -268,6 +268,10 @@ public partial class StatusBarView
         ViewModel.DirectListText = newText;
         await ViewModel.SaveDirectList();
         _undoText = undoText;
+        if (toast == null)
+        {
+            return; // undo: no message
+        }
         txtDirectToast.Text = toast;
         btnDirectUndo.Visibility = undoText == null ? Visibility.Collapsed : Visibility.Visible;
         pnlDirectToast.Visibility = Visibility.Visible;
@@ -317,7 +321,11 @@ public partial class StatusBarView
         {
             return;
         }
-        await SaveDirectAsync(_undoText, "已撤销", null);
+        var text = _undoText;
+        _undoText = null;
+        _toastTimer.Stop();
+        pnlDirectToast.Visibility = Visibility.Collapsed;
+        await SaveDirectAsync(text, null, null);
     }
 
     #endregion 直连网站
