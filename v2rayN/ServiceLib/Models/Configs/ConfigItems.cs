@@ -97,6 +97,11 @@ public class UIItem
     public List<WindowSizeItem> WindowSizeItem { get; set; }
     public bool HideColumnIpInfo { get; set; }
     public int? FrozenColumnCount { get; set; }
+
+    // Quick connect ("高级 · 一键连接时"). Disconnect always turns TUN off, clears the proxy and restores the routing.
+    public bool QuickTun { get; set; } = true;
+    public int QuickProxyType { get; set; } = 1; // ESysProxyType, default ForcedChange (自动配置系统代理)
+    public string? QuickRoutingId { get; set; } // empty = the "一键连接(全局+直连名单)" routing
 }
 
 public class ConstItem

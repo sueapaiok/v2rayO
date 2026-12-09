@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MaterialDesignThemes.Wpf;
@@ -12,9 +13,7 @@ public partial class MainWindow
     private readonly SingleReplaceableDisposable _layoutBindingsDisposable = new();
     private CheckUpdateView? _checkUpdateView;
     private BackupAndRestoreView? _backupAndRestoreView;
-    private GridLength _detailsSize1 = new(1, GridUnitType.Star);
-    private GridLength _detailsSize2 = new(1, GridUnitType.Star);
-    private bool _detailsHidden;
+    private ThemeSettingView? _themeView;
 
     public MainWindow()
     {
@@ -32,10 +31,12 @@ public partial class MainWindow
         menuCheckUpdate.Click += MenuCheckUpdate_Click;
         btnNewUpdate.Click += MenuCheckUpdate_Click;
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
-        togShowDetails.Checked += (_, _) => ApplyDetailsVisibility();
-        togShowDetails.Unchecked += (_, _) => ApplyDetailsVisibility();
-
-        pbTheme.Content ??= new ThemeSettingView();
+        menuDetailsView.Checked += (_, _) => ApplyViewMode();
+        menuDetailsView.Unchecked += (_, _) => ApplyViewMode();
+        menuTheme.Click += MenuTheme_Click;
+        menuExitApp.Click += MenuExitApp_Click;
+        btnNodesPing.Click += (_, _) => ViewModel?.ProfilesViewModel?.ServerSpeedtest(ESpeedActionType.FastRealping);
+        btnNodesPaste.Click += BtnNodesPaste_Click;
 
         this.WhenActivated(disposables =>
         {
@@ -90,6 +91,11 @@ public partial class MainWindow
             this.WhenAnyValue(v => v.ViewModel.MainGirdOrientation)
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(UpdateLayout)
+                .DisposeWith(disposables);
+
+            this.WhenAnyValue(v => v.ViewModel.ProfilesViewModel)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
+                .Subscribe(BindNodeList)
                 .DisposeWith(disposables);
 
             this.WhenAnyValue(v => v.ViewModel.StatusBarViewModel)
@@ -329,8 +335,31 @@ public partial class MainWindow
             ShowHideWindow(false);
         }
         RestoreUI();
-        _detailsHidden = false;
-        ApplyDetailsVisibility();
+        ApplyViewMode();
+        SizeChanged += (_, _) => KeepOnScreen();
+    }
+
+    /// <summary>
+    /// Quick page: the window height follows its content (sections opening / closing, more nodes),
+    /// up to the screen height, after which the page scrolls.
+    /// </summary>
+    public void FitToContent()
+    {
+        if (menuDetailsView.IsChecked == true)
+        {
+            return;
+        }
+        MaxHeight = SystemParameters.WorkArea.Height;
+        SizeToContent = SizeToContent.Height;
+    }
+
+    private void KeepOnScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        if (WindowState == WindowState.Normal && Top + ActualHeight > area.Bottom)
+        {
+            Top = Math.Max(area.Top, area.Bottom - ActualHeight);
+        }
     }
 
     private void RestoreUI()
@@ -353,9 +382,9 @@ public partial class MainWindow
     private void StorageUI()
     {
         ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
-        if (_detailsHidden)
+        if (menuDetailsView.IsChecked != true)
         {
-            // Splitter sizes are meaningless while the details panel is collapsed.
+            // Splitter sizes are meaningless while the full view is hidden.
             return;
         }
 
@@ -439,63 +468,130 @@ public partial class MainWindow
         }
 
         RestoreUI();
-        togShowDetails.Visibility = orientation == EGirdOrientation.Tab ? Visibility.Collapsed : Visibility.Visible;
-        _detailsHidden = false;
-        ApplyDetailsVisibility();
     }
 
-    /// <summary>Collapse the log / proxies / connections panel so the server list gets the whole width.</summary>
-    private void ApplyDetailsVisibility()
+    /// <summary>Default: the single quick page. 完整视图: the original list / log panels on top, connection controls below.</summary>
+    private void ApplyViewMode()
     {
-        var hide = togShowDetails.IsChecked != true;
-        var orientation = _config.UiItem.MainGirdOrientation;
-        if (orientation == EGirdOrientation.Tab || hide == _detailsHidden)
+        var details = menuDetailsView.IsChecked == true;
+        pnlDetails.Visibility = details ? Visibility.Visible : Visibility.Collapsed;
+        bdNodes.Visibility = details ? Visibility.Collapsed : Visibility.Visible;
+        rowDetails.Height = details ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        rowQuick.Height = details ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        svQuick.MaxHeight = details ? 380 : double.PositiveInfinity;
+        if (details)
+        {
+            SizeToContent = SizeToContent.Manual;
+            MaxHeight = double.PositiveInfinity;
+            Height = Math.Min(860, SystemParameters.WorkArea.Height);
+            RestoreUI();
+        }
+        else
+        {
+            FitToContent();
+        }
+    }
+
+    #region Node list (quick page)
+
+    private void BindNodeList(ProfilesViewModel? pvm)
+    {
+        lstNodes.ItemsSource = pvm?.ProfileItems;
+        if (pvm?.ProfileItems is INotifyCollectionChanged incc)
+        {
+            incc.CollectionChanged -= NodeItems_CollectionChanged;
+            incc.CollectionChanged += NodeItems_CollectionChanged;
+        }
+        UpdateNoNodesHint();
+    }
+
+    private void NodeItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        Dispatcher.BeginInvoke(UpdateNoNodesHint);
+    }
+
+    private void UpdateNoNodesHint()
+    {
+        FitToContent();
+        var empty = (ViewModel?.ProfilesViewModel?.ProfileItems?.Count ?? 0) == 0;
+        txtNoNodes.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private ProfilesViewModel? SelectNode(object sender)
+    {
+        var pvm = ViewModel?.ProfilesViewModel;
+        if (pvm == null || sender is not FrameworkElement { Tag: ProfileItemModel item })
+        {
+            return null;
+        }
+        pvm.SelectedProfile = item;
+        pvm.SelectedProfiles = [item];
+        return pvm;
+    }
+
+    private async void NodeRow_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectNode(sender) is { } pvm && sender is FrameworkElement { Tag: ProfileItemModel { IsActive: false } })
+        {
+            await pvm.SetDefaultServer();
+        }
+    }
+
+    private void NodeMore_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectNode(sender) is not { } pvm || sender is not Button btn)
         {
             return;
         }
+        var menu = new ContextMenu
+        {
+            PlacementTarget = btn,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            Style = (Style)FindResource("DefContextMenu"),
+        };
+        void Add(string header, Func<Task> action, bool danger = false)
+        {
+            var mi = new MenuItem { Header = header, Height = (double)FindResource("MenuItemHeight") };
+            if (danger)
+            {
+                mi.Foreground = new SolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F));
+            }
+            mi.Click += async (_, _) => await action();
+            menu.Items.Add(mi);
+        }
+        Add("测试延迟", () => pvm.ServerSpeedtest(ESpeedActionType.Realping));
+        Add("编辑", pvm.EditServerAsync);
+        Add("复制分享链接", () => pvm.Export2ShareUrlAsync(false));
+        Add("显示二维码", pvm.ShareServerAsync);
+        menu.Items.Add(new Separator());
+        Add("删除", pvm.RemoveServerAsync, true);
+        menu.IsOpen = true;
+    }
 
-        var zero = new GridLength(0);
-        if (orientation == EGirdOrientation.Horizontal)
+    private async void BtnNodesPaste_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowsUtils.GetClipboardData().IsNullOrEmpty())
         {
-            var cols = gridMain.ColumnDefinitions;
-            if (hide)
-            {
-                _detailsSize1 = cols[0].Width;
-                _detailsSize2 = cols[2].Width;
-                cols[0].Width = new GridLength(1, GridUnitType.Star);
-                cols[1].Width = zero;
-                cols[2].Width = zero;
-            }
-            else
-            {
-                cols[0].Width = _detailsSize1;
-                cols[1].Width = new GridLength(10);
-                cols[2].Width = _detailsSize2;
-            }
-            splitMain.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
-            tabMain.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+            MainSnackbar.MessageQueue?.Enqueue("剪贴板是空的：先复制节点分享链接或订阅地址");
+            return;
         }
-        else if (orientation == EGirdOrientation.Vertical)
+        await AddServerViaClipboardAsync();
+    }
+
+    #endregion Node list (quick page)
+
+    private void MenuTheme_Click(object sender, RoutedEventArgs e)
+    {
+        _themeView ??= new ThemeSettingView { Margin = new Thickness(16) };
+        DialogHost.Show(_themeView, "RootDialog");
+    }
+
+    private void MenuExitApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (contentStatusBarView.Content is StatusBarView statusBar)
         {
-            var rows = gridMain1.RowDefinitions;
-            if (hide)
-            {
-                _detailsSize1 = rows[0].Height;
-                _detailsSize2 = rows[2].Height;
-                rows[0].Height = new GridLength(1, GridUnitType.Star);
-                rows[1].Height = zero;
-                rows[2].Height = zero;
-            }
-            else
-            {
-                rows[0].Height = _detailsSize1;
-                rows[1].Height = new GridLength(10);
-                rows[2].Height = _detailsSize2;
-            }
-            splitMain1.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
-            tabMain1.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+            statusBar.ExitApp();
         }
-        _detailsHidden = hide;
     }
 
     private void AddHelpMenuItem()

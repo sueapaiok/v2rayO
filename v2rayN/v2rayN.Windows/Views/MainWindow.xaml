@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="clr-namespace:v2rayN.Base"
+    xmlns:conv="clr-namespace:v2rayN.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -11,9 +12,9 @@
     xmlns:view="clr-namespace:v2rayN.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="v2rayN"
-    Width="1200"
-    Height="800"
-    MinWidth="800"
+    Width="1000"
+    Height="860"
+    MinWidth="640"
     x:TypeArguments="vms:MainWindowViewModel"
     Icon="/Resources/v2rayN.ico"
     ResizeMode="CanResizeWithGrip"
@@ -27,6 +28,8 @@
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesignTheme.Popupbox.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+            <conv:DelayColorConverter x:Key="DelayColorConverter" />
+            <conv:DelayPillConverter x:Key="DelayPillConverter" />
         </ResourceDictionary>
     </Window.Resources>
 
@@ -38,103 +41,70 @@
         Style="{StaticResource MaterialDesignEmbeddedDialogHost}">
         <Grid>
             <DockPanel>
+                <!--  Header: logo + one global menu  -->
                 <Border
-                    Padding="16,10"
+                    Padding="20,10,12,10"
                     Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
+                    BorderBrush="#E3E6EB"
+                    BorderThickness="0,0,0,1"
                     DockPanel.Dock="Top">
                     <DockPanel>
                         <StackPanel
                             VerticalAlignment="Center"
                             DockPanel.Dock="Left"
                             Orientation="Horizontal">
-                            <Image
-                                Width="26"
-                                Height="26"
+                            <Border
+                                Width="28"
+                                Height="28"
                                 Margin="0,0,10,0"
-                                Source="/Resources/v2rayN.ico" />
+                                Background="#3A49C0"
+                                CornerRadius="8">
+                                <Viewbox Width="15" Height="15">
+                                    <Canvas Width="24" Height="24">
+                                        <Path
+                                            Data="M5,6 L12,18 L19,6"
+                                            Stroke="White"
+                                            StrokeEndLineCap="Round"
+                                            StrokeLineJoin="Round"
+                                            StrokeStartLineCap="Round"
+                                            StrokeThickness="2.6" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
                             <TextBlock
                                 VerticalAlignment="Center"
-                                FontSize="20"
-                                FontWeight="SemiBold"
+                                FontSize="15"
+                                FontWeight="Bold"
                                 Text="v2rayN" />
                         </StackPanel>
-
                         <StackPanel
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             DockPanel.Dock="Right"
                             Orientation="Horizontal">
-
                             <Button
                                 x:Name="btnNewUpdate"
                                 Margin="{StaticResource MarginLeftRight8}"
                                 Content="{x:Static resx:ResUI.menuNewUpdate}"
                                 Style="{StaticResource DefButton}"
                                 Visibility="Hidden" />
-
-                            <!--  Import: the main action  -->
-                            <Border
-                                Margin="0,0,8,0"
-                                Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                CornerRadius="18">
-                                <Menu
-                                    Background="Transparent"
-                                    Style="{StaticResource ToolbarMenu}">
-                                    <MenuItem
-                                        Height="36"
-                                        Padding="16,0"
-                                        AutomationProperties.Name="导入">
-                                        <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
-                                                <materialDesign:PackIcon
-                                                    Margin="0,0,8,0"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="White"
-                                                    Kind="Import" />
-                                                <TextBlock
-                                                    VerticalAlignment="Center"
-                                                    FontSize="14"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="White"
-                                                    Text="导入" />
-                                            </StackPanel>
-                                        </MenuItem.Header>
-                                        <MenuItem
-                                            x:Name="menuAddServerViaClipboard"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuAddServerViaClipboard}"
-                                            InputGestureText="Ctrl+V" />
-                                        <MenuItem
-                                            x:Name="menuAddServerViaScan"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuAddServerViaScan}"
-                                            InputGestureText="Ctrl+S" />
-                                        <MenuItem
-                                            x:Name="menuAddServerViaImage"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
-                                        <Separator Margin="-40,5" />
-                                        <MenuItem
-                                            x:Name="menuSubSetting"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuSubSetting}" />
-                                        <MenuItem
-                                            x:Name="menuSubUpdate"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuSubUpdate}" />
-                                        <MenuItem
-                                            x:Name="menuSubUpdateViaProxy"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
-                                        <MenuItem
-                                            x:Name="menuSubGroupUpdate"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuSubGroupUpdate}" />
-                                        <MenuItem
-                                            x:Name="menuSubGroupUpdateViaProxy"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuSubGroupUpdateViaProxy}" />
-                                        <Separator Margin="-40,5" />
+                            <Menu Style="{StaticResource ToolbarMenu}">
+                                <MenuItem
+                                    Height="40"
+                                    Padding="10,0"
+                                    AutomationProperties.Name="更多"
+                                    ToolTip="更多">
+                                    <MenuItem.Header>
+                                        <materialDesign:PackIcon
+                                            Width="22"
+                                            Height="22"
+                                            VerticalAlignment="Center"
+                                            Kind="DotsVertical" />
+                                    </MenuItem.Header>
+                                    <!--  导入  -->
+                                <MenuItem x:Name="menuAddServerViaClipboard" Height="{StaticResource MenuItemHeight}" Header="从剪贴板导入" InputGestureText="Ctrl+V" />
+                                <MenuItem x:Name="menuAddServerViaScan" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuAddServerViaScan}" InputGestureText="Ctrl+S" />
+                                <MenuItem x:Name="menuAddServerViaImage" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
                                         <MenuItem Height="{StaticResource MenuItemHeight}" Header="手动添加节点">
                                             <MenuItem
                                                 x:Name="menuAddCustomServer"
@@ -203,148 +173,69 @@
                                                 Height="{StaticResource MenuItemHeight}"
                                                 Header="{x:Static resx:ResUI.menuAddNaiveServer}" />
                                         </MenuItem>
-                                    </MenuItem>
-                                </Menu>
-                            </Border>
-
-                            <ToggleButton
-                                x:Name="togShowDetails"
-                                Style="{StaticResource ToolIconToggle}"
-                                ToolTip="显示 / 隐藏 日志、代理、连接面板">
-                                <materialDesign:PackIcon Kind="TextBoxOutline" />
-                            </ToggleButton>
-
-                            <Menu Style="{StaticResource ToolbarMenu}">
-                                <MenuItem
-                                    Height="36"
-                                    Padding="10,0"
-                                    AutomationProperties.Name="{x:Static resx:ResUI.menuSetting}"
-                                    ToolTip="{x:Static resx:ResUI.menuSetting}">
-                                    <MenuItem.Header>
-                                        <materialDesign:PackIcon
-                                            Width="20"
-                                            Height="20"
-                                            VerticalAlignment="Center"
-                                            Kind="CogOutline" />
-                                    </MenuItem.Header>
-                                    <MenuItem
-                                        x:Name="menuOptionSetting"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuOptionSetting}" />
-                                    <MenuItem
-                                        x:Name="menuRoutingSetting"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuRoutingSetting}" />
-                                    <MenuItem
-                                        x:Name="menuDNSSetting"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuDNSSetting}" />
-                                    <MenuItem
-                                        x:Name="menuFullConfigTemplate"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuFullConfigTemplate}" />
-                                    <MenuItem
-                                        x:Name="menuGlobalHotkeySetting"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuGlobalHotkeySetting}" />
                                     <Separator Margin="-40,5" />
-                                    <MenuItem
-                                        x:Name="menuRebootAsAdmin"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuRebootAsAdmin}" />
-                                    <MenuItem
-                                        x:Name="menuSettingsSetUWP"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.TbSettingsSetUWP}" />
-                                    <MenuItem
-                                        x:Name="menuClearServerStatistics"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuClearServerStatistics}" />
+                                    <!--  订阅  -->
+                                <MenuItem x:Name="menuSubSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubSetting}" />
+                                <MenuItem x:Name="menuSubUpdate" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubUpdate}" />
+                                <MenuItem x:Name="menuSubUpdateViaProxy" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
+                                    <MenuItem Height="{StaticResource MenuItemHeight}" Header="按分组更新订阅">
+                                <MenuItem x:Name="menuSubGroupUpdate" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubGroupUpdate}" />
+                                <MenuItem x:Name="menuSubGroupUpdateViaProxy" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuSubGroupUpdateViaProxy}" />
+                                    </MenuItem>
                                     <Separator Margin="-40,5" />
-                                    <MenuItem Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresets}">
-                                        <MenuItem
-                                            x:Name="menuRegionalPresetsDefault"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuRegionalPresetsDefault}" />
-                                        <MenuItem
-                                            x:Name="menuRegionalPresetsRussia"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuRegionalPresetsRussia}" />
-                                        <MenuItem
-                                            x:Name="menuRegionalPresetsIran"
-                                            Height="{StaticResource MenuItemHeight}"
-                                            Header="{x:Static resx:ResUI.menuRegionalPresetsIran}" />
+                                    <!--  设置  -->
+                                <MenuItem x:Name="menuOptionSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuOptionSetting}" />
+                                <MenuItem x:Name="menuRoutingSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRoutingSetting}" />
+                                <MenuItem x:Name="menuDNSSetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuDNSSetting}" />
+                                <MenuItem x:Name="menuTheme" Height="{StaticResource MenuItemHeight}" Header="外观…" />
+                                    <MenuItem Height="{StaticResource MenuItemHeight}" Header="更多设置">
+                                <MenuItem x:Name="menuFullConfigTemplate" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuFullConfigTemplate}" />
+                                <MenuItem x:Name="menuGlobalHotkeySetting" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuGlobalHotkeySetting}" />
+                                <MenuItem x:Name="menuSettingsSetUWP" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.TbSettingsSetUWP}" />
+                                <MenuItem x:Name="menuClearServerStatistics" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuClearServerStatistics}" />
+                                        <MenuItem Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresets}">
+                                <MenuItem x:Name="menuRegionalPresetsDefault" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresetsDefault}" />
+                                <MenuItem x:Name="menuRegionalPresetsRussia" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresetsRussia}" />
+                                <MenuItem x:Name="menuRegionalPresetsIran" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRegionalPresetsIran}" />
+                                        </MenuItem>
+                                <MenuItem x:Name="menuRebootAsAdmin" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuRebootAsAdmin}" />
+                                <MenuItem x:Name="menuBackupAndRestore" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
+                                <MenuItem x:Name="menuOpenTheFileLocation" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuOpenTheFileLocation}" />
                                     </MenuItem>
                                     <MenuItem
-                                        x:Name="menuBackupAndRestore"
+                                        x:Name="menuDetailsView"
                                         Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
-                                    <MenuItem
-                                        x:Name="menuOpenTheFileLocation"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuOpenTheFileLocation}" />
-                                </MenuItem>
-                            </Menu>
-
-                            <materialDesign:PopupBox
-                                Padding="-2"
-                                VerticalAlignment="Center"
-                                StaysOpen="True"
-                                Style="{StaticResource MaterialDesignToolForegroundPopupBox}"
-                                ToolTip="主题">
-                                <materialDesign:PopupBox.ToggleContent>
-                                    <materialDesign:PackIcon
-                                        Width="20"
-                                        Height="20"
-                                        Margin="8,0"
-                                        Kind="PaletteOutline" />
-                                </materialDesign:PopupBox.ToggleContent>
-                                <ContentControl x:Name="pbTheme" />
-                            </materialDesign:PopupBox>
-
-                            <Menu Style="{StaticResource ToolbarMenu}">
-                                <MenuItem
-                                    Height="36"
-                                    Padding="10,0"
-                                    AutomationProperties.Name="更多"
-                                    ToolTip="更多">
-                                    <MenuItem.Header>
-                                        <materialDesign:PackIcon
-                                            Width="20"
-                                            Height="20"
-                                            VerticalAlignment="Center"
-                                            Kind="DotsVertical" />
-                                    </MenuItem.Header>
-                                    <MenuItem x:Name="menuReload" Height="{StaticResource MenuItemHeight}">
-                                        <MenuItem.Header>
-                                            <TextBlock Text="{x:Static resx:ResUI.menuReload}" />
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem
-                                        x:Name="menuHelp"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuHelp}">
+                                        Header="完整视图（全部节点 / 日志）"
+                                        IsCheckable="True" />
+                                    <Separator Margin="-40,5" />
+                                    <!--  其他  -->
+                                    <MenuItem x:Name="menuReload" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuReload}" InputGestureText="F5" />
+                                    <MenuItem x:Name="menuHelp" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuHelp}">
                                         <MenuItem x:Name="menuCheckUpdate" Header="{x:Static resx:ResUI.menuCheckUpdate}" />
                                         <Separator Margin="-40,5" />
                                     </MenuItem>
-                                    <MenuItem
-                                        x:Name="menuPromotion"
-                                        Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuPromotion}" />
+                                <MenuItem x:Name="menuPromotion" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuPromotion}" />
+                                <MenuItem x:Name="menuClose" Height="{StaticResource MenuItemHeight}" Header="{x:Static resx:ResUI.menuClose}" />
                                     <Separator Margin="-40,5" />
                                     <MenuItem
-                                        x:Name="menuClose"
+                                        x:Name="menuExitApp"
                                         Height="{StaticResource MenuItemHeight}"
-                                        Header="{x:Static resx:ResUI.menuClose}" />
+                                        Foreground="#D32F2F"
+                                        Header="退出 v2rayN" />
                                 </MenuItem>
                             </Menu>
                         </StackPanel>
                     </DockPanel>
                 </Border>
 
-                <ContentControl x:Name="contentStatusBarView" DockPanel.Dock="Bottom" />
-
-                <Grid Margin="12,8,12,4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition x:Name="rowDetails" Height="0" />
+                        <RowDefinition x:Name="rowQuick" Height="*" />
+                    </Grid.RowDefinitions>
+                    <!--  Full view: the original list / log panels (⋯ → 完整视图)  -->
+                    <Grid x:Name="pnlDetails" Visibility="Collapsed">
+                        <Grid Margin="12,8,12,4">
                     <Grid x:Name="gridMain" Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1*" />
@@ -469,7 +360,187 @@
                             </TabItem>
                         </TabControl>
                     </Grid>
-                    <materialDesign:Snackbar x:Name="MainSnackbar" MessageQueue="{materialDesign:MessageQueue}" />
+                        </Grid>
+                    </Grid>
+
+                    <!--  Default: one page with only the everyday actions  -->
+                    <ScrollViewer
+                        x:Name="svQuick"
+                        Grid.Row="1"
+                        Background="#F5F6F8"
+                        VerticalScrollBarVisibility="Auto">
+                        <StackPanel
+                            x:Name="pnlQuick"
+                            MaxWidth="1040"
+                            Margin="20,16,20,20">
+                            <!--  Nodes  -->
+                            <Border
+                                x:Name="bdNodes"
+                                Padding="12,8,12,8"
+                                Style="{StaticResource PageCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="8,0,0,4">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button
+                                                x:Name="btnNodesPing"
+                                                Height="36"
+                                                Padding="10,0"
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Style="{StaticResource MaterialDesignFlatButton}"
+                                                ToolTip="测试所有节点的延迟">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <materialDesign:PackIcon Margin="0,0,6,0" VerticalAlignment="Center" Kind="Refresh" />
+                                                    <TextBlock VerticalAlignment="Center" Text="刷新延迟" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button
+                                                x:Name="btnNodesPaste"
+                                                Height="36"
+                                                Padding="10,0"
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Style="{StaticResource MaterialDesignFlatButton}"
+                                                ToolTip="复制节点分享链接或订阅后点这里（Ctrl+V）">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <materialDesign:PackIcon Margin="0,0,6,0" VerticalAlignment="Center" Kind="ContentPaste" />
+                                                    <TextBlock VerticalAlignment="Center" Text="从剪贴板导入" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="15"
+                                            FontWeight="SemiBold"
+                                            Text="节点" />
+                                    </DockPanel>
+                                    <TextBlock
+                                        x:Name="txtNoNodes"
+                                        Margin="8,6,8,10"
+                                        Opacity="0.6"
+                                        Text="还没有节点：复制分享链接后，点「从剪贴板导入」。"
+                                        Visibility="Collapsed" />
+                                    <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="lstNodes">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,1" CornerRadius="10">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="Transparent" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                        <Setter Property="Background" Value="#EEF0FC" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Button
+                                                            Click="NodeRow_Click"
+                                                            Style="{StaticResource RowButton}"
+                                                            Tag="{Binding}"
+                                                            ToolTip="点击切换到这个节点">
+                                                            <DockPanel Height="48" Margin="8,0,8,0">
+                                                                <Ellipse
+                                                                    Width="16"
+                                                                    Height="16"
+                                                                    Margin="0,0,12,0"
+                                                                    VerticalAlignment="Center"
+                                                                    DockPanel.Dock="Left">
+                                                                    <Ellipse.Style>
+                                                                        <Style TargetType="Ellipse">
+                                                                            <Setter Property="Stroke" Value="#B5BBC6" />
+                                                                            <Setter Property="StrokeThickness" Value="2" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                                    <Setter Property="Stroke" Value="#3A49C0" />
+                                                                                    <Setter Property="StrokeThickness" Value="5" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Ellipse.Style>
+                                                                </Ellipse>
+                                                                <Border
+                                                                    MinWidth="64"
+                                                                    Margin="12,0,0,0"
+                                                                    Padding="8,3"
+                                                                    VerticalAlignment="Center"
+                                                                    Background="{Binding Delay, Converter={StaticResource DelayPillConverter}, ConverterParameter=bg}"
+                                                                    CornerRadius="10"
+                                                                    DockPanel.Dock="Right">
+                                                                    <TextBlock
+                                                                        HorizontalAlignment="Center"
+                                                                        FontSize="12"
+                                                                        FontWeight="SemiBold"
+                                                                        Foreground="{Binding Delay, Converter={StaticResource DelayPillConverter}, ConverterParameter=fg}"
+                                                                        Text="{Binding DelayVal, StringFormat={}{0} ms, TargetNullValue=—, FallbackValue=—}" />
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding DelayVal}" Value="">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding DelayVal}" Value="{x:Null}">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                </Border>
+                                                                <TextBlock
+                                                                    Margin="12,0,0,0"
+                                                                    VerticalAlignment="Center"
+                                                                    DockPanel.Dock="Right"
+                                                                    FontSize="12"
+                                                                    Foreground="#5A6170"
+                                                                    Text="{Binding ConfigType}" />
+                                                                <TextBlock
+                                                                    VerticalAlignment="Center"
+                                                                    FontSize="14"
+                                                                    Text="{Binding Remarks}"
+                                                                    TextTrimming="CharacterEllipsis">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </DockPanel>
+                                                        </Button>
+                                                        <Button
+                                                            Grid.Column="1"
+                                                            Click="NodeMore_Click"
+                                                            Style="{StaticResource ToolIconButton}"
+                                                            Tag="{Binding}"
+                                                            ToolTip="更多操作">
+                                                            <materialDesign:PackIcon Kind="DotsHorizontal" />
+                                                        </Button>
+                                                    </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+
+                            <!--  直连网站 / status dock / 高级  -->
+                            <ContentControl x:Name="contentStatusBarView" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <materialDesign:Snackbar
+                        x:Name="MainSnackbar"
+                        Grid.RowSpan="2" MessageQueue="{materialDesign:MessageQueue}" />
                 </Grid>
             </DockPanel>
         </Grid>

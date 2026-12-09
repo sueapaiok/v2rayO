@@ -20,6 +20,7 @@ public class MaterialDesignFonts
         catch
         {
         }
-        MyFont ??= new FontFamily("Microsoft YaHei");
+        // Same font the design renders with (Noto Sans SC), falling back to Microsoft YaHei UI.
+        MyFont ??= new FontFamily("Noto Sans SC, Microsoft YaHei UI, Microsoft YaHei");
     }
 }

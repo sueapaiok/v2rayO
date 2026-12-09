@@ -264,6 +264,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         await ConfigDbHandler.InitBuiltinRouting();
         await RefreshRoutingsMenu();
         await InboundDisplayStatus();
+        await EnsureQuickRouting();
         await LoadDirectList();
         // The view refreshes its icon on initialization; interaction handlers are not registered yet.
         await ChangeSystemProxyAsync(_config.SystemProxyItem.SysProxyType, false);
@@ -442,22 +443,25 @@ public partial class StatusBarViewModel : MyReactiveObject
         }
     }
 
-    /// <summary>One click: Global routing + auto system proxy + TUN, then reload the core once.</summary>
+    /// <summary>One click: the routing, system proxy and TUN chosen in 高级, then reload the core once.</summary>
     private async Task QuickConnect()
     {
+        var ui = _config.UiItem;
         var routings = await ConfigDbQuery.RoutingItems();
         var active = routings.FirstOrDefault(t => t.IsActive == true);
-        // "Global + direct list" routing; falls back to the built-in Global one if it cannot be created.
-        var global = await EnsureQuickRouting() ?? routings.FirstOrDefault(t => IsGlobalRouting(t.Remarks));
-        if (global != null && active?.Id != global.Id)
+        var target = ui.QuickRoutingId.IsNullOrEmpty() ? null : routings.FirstOrDefault(t => t.Id == ui.QuickRoutingId);
+        // Default: "Global + direct list"; falls back to the built-in Global one if it cannot be created.
+        target ??= await EnsureQuickRouting() ?? routings.FirstOrDefault(t => IsGlobalRouting(t.Remarks));
+        if (target != null && active?.Id != target.Id)
         {
             _routingBeforeQuickConnect = active?.Id;
-            await ConfigDbHandler.SetDefaultRouting(global);
+            await ConfigDbHandler.SetDefaultRouting(target);
         }
 
-        _config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedChange;
+        var proxyType = Enum.IsDefined(typeof(ESysProxyType), ui.QuickProxyType) ? (ESysProxyType)ui.QuickProxyType : ESysProxyType.ForcedChange;
+        _config.SystemProxyItem.SysProxyType = proxyType;
 
-        if (!AllowEnableTun() && Utils.IsWindows())
+        if (ui.QuickTun && !AllowEnableTun() && Utils.IsWindows())
         {
             // TUN needs administrator rights: persist the choices and restart elevated,
             // the constructor turns TUN back on when it starts as admin.
@@ -468,31 +472,35 @@ public partial class StatusBarViewModel : MyReactiveObject
         }
 
         // Write config first so the reactive handlers see no change and skip their own reloads.
-        _config.TunModeItem.EnableTun = true;
-        EnableTun = true;
-        await ChangeSystemProxyAsync(ESysProxyType.ForcedChange, true);
-        SystemProxySelected = (int)ESysProxyType.ForcedChange;
+        if (ui.QuickTun)
+        {
+            _config.TunModeItem.EnableTun = true;
+            EnableTun = true;
+        }
+        await ChangeSystemProxyAsync(proxyType, true);
+        SystemProxySelected = (int)proxyType;
         await RefreshRoutingsMenu();
         await ConfigTextHandler.SaveConfig();
 
         SetDelayDisplay("测试中…");
-        NoticeManager.Instance.SendMessageEx("一键连接：已开启 TUN + 自动配置系统代理 + 全局");
+        NoticeManager.Instance.SendMessageEx("一键连接：已开启");
         ReloadRequested.Publish();
     }
 
-    /// <summary>Turn TUN and the system proxy off and restore the previous routing.</summary>
+    /// <summary>Always: TUN off, system proxy cleared, routing back to the one used before connecting.</summary>
     private async Task QuickDisconnect()
     {
         var routings = await ConfigDbQuery.RoutingItems();
         var active = routings.FirstOrDefault(t => t.IsActive == true);
-        if (active != null && IsGlobalRouting(active.Remarks))
+        var restore = _routingBeforeQuickConnect.IsNullOrEmpty() ? null : routings.FirstOrDefault(t => t.Id == _routingBeforeQuickConnect);
+        if (restore == null && active != null && IsGlobalRouting(active.Remarks))
         {
-            var restore = routings.FirstOrDefault(t => t.Id == _routingBeforeQuickConnect)
-                          ?? routings.FirstOrDefault(t => !IsGlobalRouting(t.Remarks));
-            if (restore != null)
-            {
-                await ConfigDbHandler.SetDefaultRouting(restore);
-            }
+            // Started connected (previous routing unknown): leave the global routing for a non-global one.
+            restore = routings.FirstOrDefault(t => !IsGlobalRouting(t.Remarks));
+        }
+        if (restore != null && restore.Id != active?.Id)
+        {
+            await ConfigDbHandler.SetDefaultRouting(restore);
         }
         _routingBeforeQuickConnect = null;
 
@@ -501,6 +509,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         _config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedClear;
         await ChangeSystemProxyAsync(ESysProxyType.ForcedClear, true);
         SystemProxySelected = (int)ESysProxyType.ForcedClear;
+
         await RefreshRoutingsMenu();
         await ConfigTextHandler.SaveConfig();
 
@@ -641,7 +650,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         DirectListText = FormatDirectList(rules.FirstOrDefault(t => t.Remarks == DirectRuleRemarks)?.Domain);
     }
 
-    private async Task SaveDirectList()
+    public async Task SaveDirectList()
     {
         var quick = await EnsureQuickRouting();
         if (quick == null)
@@ -670,7 +679,6 @@ public partial class StatusBarViewModel : MyReactiveObject
         await ConfigDbHandler.SaveRoutingItem(quick);
 
         DirectListText = FormatDirectList(domains);
-        NoticeManager.Instance.Enqueue($"直连名单已保存（{domains.Count} 条）");
 
         var active = (await ConfigDbQuery.RoutingItems()).FirstOrDefault(t => t.IsActive == true);
         if (active?.Id == quick.Id)
