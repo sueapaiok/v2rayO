@@ -137,15 +137,16 @@ public class TaskManager
         using var downloadService = await DownloadService.CreateDownloadServiceWithCheck(_config.CheckUpdateItem.UpdateViaProxy);
         var updateService = new UpdateService(downloadService, _config, async (success, msg) => await Task.CompletedTask);
 
-        var msgs = await updateService.CheckHasUpdateOnlyAll();
-        foreach (var msg in msgs)
+        // Only the app itself: a new release of this fork lights up 「有新版本」 in the header.
+        // Cores are still checked from ⋯ → 帮助 → 检查更新.
+        var result = await updateService.CheckHasUpdateOnly(ECoreType.v2rayN, false);
+        Logging.SaveLog($"Check update: {result.Success} {result.Version} {result.Msg}");
+        if (result.Success && result.Version != null)
         {
+            var msg = string.Format(ResUI.MsgCheckUpdateHasNewVersion, ECoreType.v2rayN, result.Version);
+            AppManager.Instance.SetLastCheckUpdateResult(ECoreType.v2rayN, msg);
             await _updateFunc?.Invoke(false, msg);
-        }
-        NoticeManager.Instance.Enqueue(string.Join("\n", msgs));
-
-        if (msgs.Count > 0)
-        {
+            NoticeManager.Instance.Enqueue($"有新版本 {result.Version}，点右上角「有新版本」更新");
             AppEvents.HasUpdateNotified.Publish(true);
         }
     }

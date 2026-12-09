@@ -54,24 +54,7 @@ public partial class StatusBarView
 
         this.WhenActivated(disposables =>
         {
-            //system proxy
-            this.OneWayBind(ViewModel, vm => vm.BlSystemProxyClear, v => v.menuSystemProxyClear2.Visibility, conversionHint: BooleanToVisibilityHints.UseHidden, converter: new BooleanToVisibilityTypeConverter()).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.BlSystemProxySet, v => v.menuSystemProxySet2.Visibility, conversionHint: BooleanToVisibilityHints.UseHidden, converter: new BooleanToVisibilityTypeConverter()).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.BlSystemProxyNothing, v => v.menuSystemProxyNothing2.Visibility, conversionHint: BooleanToVisibilityHints.UseHidden, converter: new BooleanToVisibilityTypeConverter()).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.BlSystemProxyPac, v => v.menuSystemProxyPac2.Visibility, conversionHint: BooleanToVisibilityHints.UseHidden, converter: new BooleanToVisibilityTypeConverter()).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.SystemProxyClearCmd, v => v.menuSystemProxyClear).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.SystemProxySetCmd, v => v.menuSystemProxySet).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.SystemProxyNothingCmd, v => v.menuSystemProxyNothing).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.SystemProxyPacCmd, v => v.menuSystemProxyPac).DisposeWith(disposables);
-
-            //tray menu
-            this.BindCommand(ViewModel, vm => vm.AddServerViaClipboardCmd, v => v.menuAddServerViaClipboard2).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.AddServerViaScanCmd, v => v.menuAddServerViaScan2).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.SubUpdateCmd, v => v.menuSubUpdate2).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.SubUpdateViaProxyCmd, v => v.menuSubUpdateViaProxy2).DisposeWith(disposables);
-
-            this.BindCommand(ViewModel, vm => vm.CopyProxyCmdToClipboardCmd, v => v.menuCopyProxyCmdToClipboard).DisposeWith(disposables);
-
+            //tray menu: 一键连接/断开连接 + 退出
             this.OneWayBind(ViewModel, vm => vm.RunningServerToolTipText, v => v.tbNotify.ToolTipText).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.NotifyLeftClickCmd, v => v.tbNotify.LeftClickCommand).DisposeWith(disposables);
 
@@ -82,6 +65,7 @@ public partial class StatusBarView
 
             //quick connect card
             this.BindCommand(ViewModel, vm => vm.QuickConnectToggleCmd, v => v.btnQuickConnect).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.QuickConnectToggleCmd, v => v.menuTrayConnect).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.TestDelayCmd, v => v.btnTestDelay).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ConnectionStatusText, v => v.txtConnectionStatus.Text).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.DelayDisplay, v => v.txtDelay.Text).DisposeWith(disposables);
@@ -139,6 +123,7 @@ public partial class StatusBarView
 
     private void UpdateConnectionVisual(bool connected, bool busy, int state)
     {
+        txtTrayConnect.Text = connected ? "断开连接" : "一键连接";
         ellStatus.Fill = state switch
         {
             1 => _checkingBrush,

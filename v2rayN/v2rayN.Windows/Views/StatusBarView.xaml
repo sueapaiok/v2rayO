@@ -451,94 +451,34 @@
             NoLeftClickDelay="True"
             ToolTipText="v2rayN">
             <tb:TaskbarIcon.ContextMenu>
-                <ContextMenu Style="{StaticResource DefContextMenu}">
-                    <MenuItem
-                        x:Name="menuSystemProxyClear"
-                        Height="{StaticResource MenuItemHeight}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.menuSystemProxyClear}">
+                <ContextMenu Style="{StaticResource DesignContextMenu}">
+                    <ContextMenu.Resources>
+                        <Style BasedOn="{StaticResource DesignMenuItem}" TargetType="{x:Type MenuItem}" />
+                        <Style
+                            x:Key="{x:Static MenuItem.SeparatorStyleKey}"
+                            BasedOn="{StaticResource DesignMenuSeparator}"
+                            TargetType="{x:Type Separator}" />
+                    </ContextMenu.Resources>
+                    <MenuItem x:Name="menuTrayConnect" MinWidth="160">
                         <MenuItem.Header>
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon
-                                    x:Name="menuSystemProxyClear2"
-                                    Margin="{StaticResource MarginRight8}"
+                                    Width="16"
+                                    Height="16"
+                                    Margin="0,0,10,0"
                                     VerticalAlignment="Center"
-                                    Kind="Check" />
-                                <TextBlock Text="{x:Static resx:ResUI.menuSystemProxyClear}" />
+                                    Foreground="#3A49C0"
+                                    Kind="Power" />
+                                <TextBlock x:Name="txtTrayConnect" Text="一键连接" />
                             </StackPanel>
                         </MenuItem.Header>
                     </MenuItem>
-                    <MenuItem
-                        x:Name="menuSystemProxySet"
-                        Height="{StaticResource MenuItemHeight}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.menuSystemProxySet}">
-                        <MenuItem.Header>
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon
-                                    x:Name="menuSystemProxySet2"
-                                    Margin="{StaticResource MarginRight8}"
-                                    VerticalAlignment="Center"
-                                    Kind="Check" />
-                                <TextBlock Text="{x:Static resx:ResUI.menuSystemProxySet}" />
-                            </StackPanel>
-                        </MenuItem.Header>
-                    </MenuItem>
-                    <MenuItem
-                        x:Name="menuSystemProxyNothing"
-                        Height="{StaticResource MenuItemHeight}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.menuSystemProxyNothing}">
-                        <MenuItem.Header>
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon
-                                    x:Name="menuSystemProxyNothing2"
-                                    Margin="{StaticResource MarginRight8}"
-                                    VerticalAlignment="Center"
-                                    Kind="Check" />
-                                <TextBlock Text="{x:Static resx:ResUI.menuSystemProxyNothing}" />
-                            </StackPanel>
-                        </MenuItem.Header>
-                    </MenuItem>
-                    <MenuItem
-                        x:Name="menuSystemProxyPac"
-                        Height="{StaticResource MenuItemHeight}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.menuSystemProxyPac}">
-                        <MenuItem.Header>
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon
-                                    x:Name="menuSystemProxyPac2"
-                                    Margin="{StaticResource MarginRight8}"
-                                    VerticalAlignment="Center"
-                                    Kind="Check" />
-                                <TextBlock Text="{x:Static resx:ResUI.menuSystemProxyPac}" />
-                            </StackPanel>
-                        </MenuItem.Header>
-                    </MenuItem>
-                    <Separator />
-                    <MenuItem
-                        x:Name="menuAddServerViaClipboard2"
-                        Height="{StaticResource MenuItemHeight}"
-                        Header="{x:Static resx:ResUI.menuAddServerViaClipboard}" />
-                    <MenuItem
-                        x:Name="menuAddServerViaScan2"
-                        Height="{StaticResource MenuItemHeight}"
-                        Header="{x:Static resx:ResUI.menuAddServerViaScan}" />
-                    <MenuItem
-                        x:Name="menuSubUpdate2"
-                        Height="{StaticResource MenuItemHeight}"
-                        Header="{x:Static resx:ResUI.menuSubUpdate}" />
-                    <MenuItem
-                        x:Name="menuSubUpdateViaProxy2"
-                        Height="{StaticResource MenuItemHeight}"
-                        Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
-                    <Separator />
-                    <MenuItem
-                        x:Name="menuCopyProxyCmdToClipboard"
-                        Height="{StaticResource MenuItemHeight}"
-                        Header="{x:Static resx:ResUI.menuCopyProxyCmdToClipboard}" />
                     <Separator />
                     <MenuItem
                         x:Name="menuExit"
-                        Height="{StaticResource MenuItemHeight}"
-                        Header="{x:Static resx:ResUI.menuExit}" />
+                        MinWidth="160"
+                        Foreground="#B42323"
+                        Header="退出 v2rayN" />
                 </ContextMenu>
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>
