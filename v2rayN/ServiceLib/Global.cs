@@ -708,7 +708,7 @@ public class Global
         { ECoreType.overtls, "ShadowsocksR-Live/overtls" },
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
-        { ECoreType.v2rayN, "2dust/v2rayN" },
+        { ECoreType.v2rayN, "sueapaiok/v2rayN" }, // self-update from this fork's releases
     };
 
     public static readonly List<string> OtherGeoUrls =
