@@ -11,7 +11,7 @@
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:view="clr-namespace:v2rayN.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="v2rayN"
+    Title="v2rayO"
     Width="1000"
     Height="860"
     MinWidth="640"
@@ -75,7 +75,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="15"
                                 FontWeight="Bold"
-                                Text="v2rayN" />
+                                Text="v2rayO" />
                         </StackPanel>
                         <StackPanel
                             HorizontalAlignment="Right"
@@ -249,7 +249,7 @@
                                         x:Name="menuExitApp"
                                        
                                         Foreground="#B42323"
-                                        Header="退出 v2rayN" />
+                                        Header="退出 v2rayO" />
                                 </MenuItem>
                             </Menu>
                         </StackPanel>

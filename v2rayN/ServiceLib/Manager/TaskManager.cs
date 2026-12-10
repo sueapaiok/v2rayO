@@ -143,7 +143,7 @@ public class TaskManager
         Logging.SaveLog($"Check update: {result.Success} {result.Version} {result.Msg}");
         if (result.Success && result.Version != null)
         {
-            var msg = string.Format(ResUI.MsgCheckUpdateHasNewVersion, ECoreType.v2rayN, result.Version);
+            var msg = string.Format(ResUI.MsgCheckUpdateHasNewVersion, Global.DisplayName, result.Version);
             AppManager.Instance.SetLastCheckUpdateResult(ECoreType.v2rayN, msg);
             await _updateFunc?.Invoke(false, msg);
             NoticeManager.Instance.Enqueue($"有新版本 {result.Version}，点右上角「有新版本」更新");

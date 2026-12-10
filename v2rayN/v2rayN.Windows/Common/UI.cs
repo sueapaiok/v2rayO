@@ -4,7 +4,7 @@ namespace v2rayN.Common;
 
 internal class UI
 {
-    private static readonly string caption = Global.AppName;
+    private static readonly string caption = Global.DisplayName;
 
     public static void Show(string msg)
     {

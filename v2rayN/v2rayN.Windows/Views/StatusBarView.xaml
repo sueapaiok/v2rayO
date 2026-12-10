@@ -449,7 +449,7 @@
             x:Name="tbNotify"
             IconSource="/Resources/v2rayN.ico"
             NoLeftClickDelay="True"
-            ToolTipText="v2rayN">
+            ToolTipText="v2rayO">
             <tb:TaskbarIcon.ContextMenu>
                 <ContextMenu Style="{StaticResource DesignContextMenu}">
                     <ContextMenu.Resources>
@@ -478,7 +478,7 @@
                         x:Name="menuExit"
                         MinWidth="160"
                         Foreground="#B42323"
-                        Header="退出 v2rayN" />
+                        Header="退出 v2rayO" />
                 </ContextMenu>
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>

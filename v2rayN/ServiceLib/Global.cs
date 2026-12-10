@@ -3,6 +3,9 @@ namespace ServiceLib;
 public class Global
 {
     public const string AppName = "v2rayN";
+
+    /// <summary>Name shown to people (window title, dialogs, tray). Files, user agent and update package keep AppName.</summary>
+    public const string DisplayName = "v2rayO";
     public const string GithubUrl = "https://github.com";
     public const string GithubApiUrl = "https://api.github.com/repos";
     public const string GeoUrl = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat";
@@ -708,7 +711,7 @@ public class Global
         { ECoreType.overtls, "ShadowsocksR-Live/overtls" },
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
-        { ECoreType.v2rayN, "sueapaiok/v2rayN" }, // self-update from this fork's releases
+        { ECoreType.v2rayN, "sueapaiok/v2rayO" }, // self-update from this fork's releases
     };
 
     public static readonly List<string> OtherGeoUrls =
