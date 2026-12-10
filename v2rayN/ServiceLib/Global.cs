@@ -6,6 +6,7 @@ public class Global
 
     /// <summary>Name shown to people (window title, dialogs, tray). Files, user agent and update package keep AppName.</summary>
     public const string DisplayName = "v2rayO";
+    public const int DefaultLocalPort = 7890;
     public const string GithubUrl = "https://github.com";
     public const string GithubApiUrl = "https://api.github.com/repos";
     public const string GeoUrl = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat";

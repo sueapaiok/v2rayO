@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+﻿using System.Collections.Specialized;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MaterialDesignThemes.Wpf;
@@ -14,6 +14,7 @@ public partial class MainWindow
     private CheckUpdateView? _checkUpdateView;
     private BackupAndRestoreView? _backupAndRestoreView;
     private ThemeSettingView? _themeView;
+    private readonly List<IDisposable> _nodeInteractions = [];
 
     public MainWindow()
     {
@@ -37,6 +38,7 @@ public partial class MainWindow
         menuExitApp.Click += MenuExitApp_Click;
         btnNodesPing.Click += (_, _) => ViewModel?.ProfilesViewModel?.ServerSpeedtest(ESpeedActionType.FastRealping);
         btnNodesPaste.Click += BtnNodesPaste_Click;
+        btnNodesBatch.Click += BtnNodesBatch_Click;
 
         this.WhenActivated(disposables =>
         {
@@ -337,6 +339,59 @@ public partial class MainWindow
         RestoreUI();
         ApplyViewMode();
         SizeChanged += (_, _) => KeepOnScreen();
+        ContentRendered += (_, _) => ScheduleHeightLock();
+    }
+
+    private bool _heightLocked;
+    private double _quickHeight;
+
+    /// <summary>
+    /// The quick page sizes itself to its (collapsed) content once at startup, centered; after that the
+    /// window keeps its size and place, and opening 高级 / 直连网站 scrolls inside instead of resizing.
+    /// The short delay lets the node list load before the size is taken.
+    /// </summary>
+    private void ScheduleHeightLock()
+    {
+        if (_heightLocked)
+        {
+            return;
+        }
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (menuDetailsView.IsChecked == true || WindowState != WindowState.Normal)
+            {
+                return;
+            }
+            _heightLocked = true;
+            _quickHeight = ActualHeight;
+            SizeToContent = SizeToContent.Manual;
+            Height = _quickHeight;
+            CenterOnScreen();
+        };
+        timer.Start();
+    }
+
+    private void CenterOnScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        Top = area.Top + Math.Max(0, (area.Height - ActualHeight) / 2);
+        Left = area.Left + Math.Max(0, (area.Width - ActualWidth) / 2);
+    }
+
+    /// <summary>After a section opens, scroll so its header sits at the top and as much of it as fits shows.</summary>
+    public void RevealSection(FrameworkElement header)
+    {
+        if (menuDetailsView.IsChecked == true)
+        {
+            return;
+        }
+        Dispatcher.BeginInvoke(() =>
+        {
+            var h = Math.Max(header.ActualHeight, svQuick.ViewportHeight - 16);
+            header.BringIntoView(new Rect(0, -8, header.ActualWidth, h));
+        }, DispatcherPriority.Loaded);
     }
 
     /// <summary>
@@ -350,6 +405,12 @@ public partial class MainWindow
             return;
         }
         MaxHeight = SystemParameters.WorkArea.Height;
+        if (_heightLocked)
+        {
+            SizeToContent = SizeToContent.Manual;
+            Height = _quickHeight;
+            return;
+        }
         SizeToContent = SizeToContent.Height;
     }
 
@@ -496,6 +557,7 @@ public partial class MainWindow
 
     private void BindNodeList(ProfilesViewModel? pvm)
     {
+        RegisterNodeInteractions(pvm);
         lstNodes.ItemsSource = pvm?.ProfileItems;
         if (pvm?.ProfileItems is INotifyCollectionChanged incc)
         {
@@ -503,6 +565,44 @@ public partial class MainWindow
             incc.CollectionChanged += NodeItems_CollectionChanged;
         }
         UpdateNoNodesHint();
+    }
+
+    /// <summary>
+    /// The quick page uses ProfilesViewModel without ProfilesView, so nobody answered its
+    /// confirm / clipboard / QR interactions and delete silently did nothing. Answer them here;
+    /// when 完整视图 loads ProfilesView, its own (later) handlers take precedence.
+    /// </summary>
+    private void RegisterNodeInteractions(ProfilesViewModel? pvm)
+    {
+        _nodeInteractions.ForEach(d => d.Dispose());
+        _nodeInteractions.Clear();
+        if (pvm == null)
+        {
+            return;
+        }
+        _nodeInteractions.Add(pvm.ShowYesNoInteraction.RegisterHandler(i =>
+            i.SetOutput(UI.ShowYesNo(i.Input) != MessageBoxResult.No)));
+        _nodeInteractions.Add(pvm.SetClipboardDataInteraction.RegisterHandler(i =>
+        {
+            WindowsUtils.SetClipboardData(i.Input);
+            i.SetOutput(RxVoid.Default);
+        }));
+        _nodeInteractions.Add(pvm.ShareServerInteraction.RegisterHandler(async i =>
+        {
+            if (i.Input.IsNotEmpty())
+            {
+                var dialog = new QrcodeView
+                {
+                    imgQrcode = { Source = QRCodeWindowsUtils.GetQRCode(i.Input) },
+                    txtContent = { Text = i.Input },
+                };
+                await DialogHost.Show(dialog, "RootDialog");
+            }
+            i.SetOutput(RxVoid.Default);
+        }));
+        _nodeInteractions.Add(pvm.DispatcherRefreshServersBizInteraction.RegisterHandler(i => i.SetOutput(RxVoid.Default)));
+        _nodeInteractions.Add(pvm.ProfilesFocusInteraction.RegisterHandler(i => i.SetOutput(RxVoid.Default)));
+        _nodeInteractions.Add(pvm.AdjustMainLvColWidthInteraction.RegisterHandler(i => i.SetOutput(RxVoid.Default)));
     }
 
     private void NodeItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -576,6 +676,100 @@ public partial class MainWindow
             return;
         }
         await AddServerViaClipboardAsync();
+    }
+
+    /// <summary>Paste box for many links at once; same design as the page (white card, radius 16).</summary>
+    private async void BtnNodesBatch_Click(object sender, RoutedEventArgs e)
+    {
+        var ink = new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x21));
+        var muted = new SolidColorBrush(Color.FromRgb(0x5A, 0x61, 0x70));
+        var accent = new SolidColorBrush(Color.FromRgb(0x3A, 0x49, 0xC0));
+
+        var input = new TextBox
+        {
+            Style = (Style)FindResource("FieldBox"),
+            Height = 180,
+            Padding = new Thickness(12, 10, 12, 10),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalContentAlignment = VerticalAlignment.Top,
+            FontSize = 13,
+            Background = new SolidColorBrush(Color.FromRgb(0xF7, 0xF8, 0xFA)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0xD5, 0xD9, 0xE0)),
+        };
+        // FieldBox centers its scroll host; a multi-line box needs it at the top and scrollable.
+        input.Loaded += (_, _) =>
+        {
+            if (input.Template.FindName("PART_ContentHost", input) is ScrollViewer sv)
+            {
+                sv.VerticalAlignment = VerticalAlignment.Stretch;
+                sv.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            }
+            input.Focus();
+        };
+        var count = new TextBlock { FontSize = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center };
+        var btnCancel = new Button
+        {
+            Content = "取消",
+            Height = 40,
+            Padding = new Thickness(18, 0, 18, 0),
+            Margin = new Thickness(0, 0, 8, 0),
+            Style = (Style)FindResource("MaterialDesignFlatButton"),
+            Command = DialogHost.CloseDialogCommand,
+        };
+        var btnImport = new Button
+        {
+            Content = "导入",
+            Height = 40,
+            Padding = new Thickness(22, 0, 22, 0),
+            Background = accent,
+            BorderBrush = accent,
+            Foreground = Brushes.White,
+            IsEnabled = false,
+            Style = (Style)FindResource("MaterialDesignRaisedButton"),
+            Command = DialogHost.CloseDialogCommand,
+            CommandParameter = true,
+        };
+        ButtonAssist.SetCornerRadius(btnImport, new CornerRadius(10));
+        ButtonAssist.SetCornerRadius(btnCancel, new CornerRadius(10));
+        input.TextChanged += (_, _) =>
+        {
+            var n = MainWindowViewModel.SplitShareLinks(input.Text)
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Count(l => l.Contains("://"));
+            count.Text = n > 0 ? $"识别到 {n} 个链接" : "";
+            btnImport.IsEnabled = input.Text.Trim().Length > 0;
+            btnImport.Content = n > 1 ? $"导入 {n} 个" : "导入";
+        };
+
+        var buttons = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = false };
+        DockPanel.SetDock(count, Dock.Left);
+        buttons.Children.Add(count);
+        var right = new StackPanel { Orientation = Orientation.Horizontal };
+        right.Children.Add(btnCancel);
+        right.Children.Add(btnImport);
+        DockPanel.SetDock(right, Dock.Right);
+        buttons.Children.Add(right);
+
+        var body = new StackPanel { Width = 480 };
+        body.Children.Add(new TextBlock { Text = "批量导入节点", FontSize = 16, FontWeight = FontWeights.Bold, Foreground = ink });
+        body.Children.Add(new TextBlock
+        {
+            Text = "粘贴多个分享链接或订阅内容，用逗号、空格或换行隔开都可以。",
+            FontSize = 13,
+            Foreground = muted,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 6, 0, 14),
+        });
+        body.Children.Add(input);
+        body.Children.Add(buttons);
+        var card = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(16), Padding = new Thickness(24), Child = body };
+
+        var result = await DialogHost.Show(card, "RootDialog");
+        if (result is true && input.Text.Trim().Length > 0 && ViewModel != null)
+        {
+            await ViewModel.AddServerViaClipboardAsync(input.Text);
+        }
     }
 
     #endregion Node list (quick page)

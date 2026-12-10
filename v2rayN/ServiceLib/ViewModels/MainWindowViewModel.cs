@@ -483,7 +483,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             }
             stringData = result;
         }
-        var ret = await ConfigDbHandler.AddBatchServers(stringData, _config.SubIndexId, false);
+        var ret = await ConfigDbHandler.AddBatchServers(SplitShareLinks(stringData), _config.SubIndexId, false);
         if (ret > 0)
         {
             await RefreshSubscriptions();
@@ -494,6 +494,23 @@ public partial class MainWindowViewModel : MyReactiveObject
         {
             NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
         }
+    }
+
+    /// <summary>
+    /// Several share links pasted in one go may be separated by commas, semicolons or spaces
+    /// (also the Chinese ，；), not only new lines. Put each link on its own line; a separator
+    /// only counts when the next text starts a new link (scheme://), so commas inside a link stay.
+    /// </summary>
+    public static string SplitShareLinks(string? text)
+    {
+        if (text.IsNullOrEmpty() || !text.Contains("://"))
+        {
+            return text ?? string.Empty;
+        }
+        return System.Text.RegularExpressions.Regex.Replace(
+            text.Trim().TrimEnd(',', '，', ';', '；'),
+            @"[\s,，;；、]+(?=[A-Za-z][A-Za-z0-9+.\-]*://)",
+            "\n");
     }
 
     public async Task AddServerViaScanAsync()

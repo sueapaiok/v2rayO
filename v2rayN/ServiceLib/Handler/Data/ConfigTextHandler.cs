@@ -1,4 +1,4 @@
-namespace ServiceLib.Handler.Data;
+﻿namespace ServiceLib.Handler.Data;
 
 public static class ConfigTextHandler
 {
@@ -63,7 +63,8 @@ public static class ConfigTextHandler
             InItem inItem = new()
             {
                 Protocol = nameof(EInboundProtocol.socks),
-                LocalPort = 10808,
+                // 7890: the port this machine's HTTP(S)_PROXY variables and other tools (e.g. Codex) expect.
+                LocalPort = Global.DefaultLocalPort,
                 UdpEnabled = true,
                 SniffingEnabled = true,
                 RouteOnly = false,
@@ -76,6 +77,12 @@ public static class ConfigTextHandler
             if (config.Inbound.Count > 0)
             {
                 config.Inbound.First().Protocol = nameof(EInboundProtocol.socks);
+                // Settings made before 8.0.5 kept upstream's 10808; apps pinned to 127.0.0.1:7890
+                // (HTTPS_PROXY) then hit a closed port and keep reconnecting while the browser works.
+                if (config.Inbound.First().LocalPort == 10808)
+                {
+                    config.Inbound.First().LocalPort = Global.DefaultLocalPort;
+                }
             }
         }
 

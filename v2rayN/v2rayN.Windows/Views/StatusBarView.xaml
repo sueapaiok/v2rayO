@@ -1,4 +1,4 @@
-<reactiveui:ReactiveUserControl
+﻿<reactiveui:ReactiveUserControl
     x:Class="v2rayN.Views.StatusBarView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -132,7 +132,7 @@
                                 VerticalAlignment="Center"
                                 materialDesign:ButtonAssist.CornerRadius="8"
                                 AutomationProperties.Name="添加直连网站"
-                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Style="{StaticResource InlineAddButton}"
                                 ToolTip="添加后，一键连接时这个网站不走代理（也可以直接按回车）">
                                 <StackPanel Orientation="Horizontal">
                                     <materialDesign:PackIcon
@@ -437,9 +437,20 @@
                                 <TextBlock
                                     FontSize="13"
                                     LineHeight="20"
-                                    TextWrapping="Wrap"><Run FontWeight="Bold" Text="断开连接时" /><Run Text="：自动关闭 TUN、清除系统代理，路由换回连接前用的那一个。" /><Run x:Name="runInbound" Foreground="Gray" /></TextBlock>
+                                    TextWrapping="Wrap"><Run FontWeight="Bold" Text="断开连接时" /><Run Text="：自动关闭 TUN、清除系统代理，路由换回连接前用的那一个。" /></TextBlock>
                             </DockPanel>
                         </Grid>
+                        <TextBlock
+                            Margin="2,20,0,12"
+                            FontSize="13"
+                            FontWeight="Bold"
+                            Text="连接信息" />
+                        <Border
+                            Padding="16,6"
+                            Background="#F7F8FA"
+                            CornerRadius="12">
+                            <StackPanel x:Name="pnlInfo" />
+                        </Border>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -451,7 +462,7 @@
             NoLeftClickDelay="True"
             ToolTipText="v2rayO">
             <tb:TaskbarIcon.ContextMenu>
-                <ContextMenu Style="{StaticResource DesignContextMenu}">
+                <ContextMenu Opened="TrayMenu_Opened" Style="{StaticResource DesignContextMenu}">
                     <ContextMenu.Resources>
                         <Style BasedOn="{StaticResource DesignMenuItem}" TargetType="{x:Type MenuItem}" />
                         <Style
@@ -468,6 +479,7 @@
                                     Margin="0,0,10,0"
                                     VerticalAlignment="Center"
                                     Foreground="#3A49C0"
+                                    x:Name="iconTrayConnect"
                                     Kind="Power" />
                                 <TextBlock x:Name="txtTrayConnect" Text="一键连接" />
                             </StackPanel>

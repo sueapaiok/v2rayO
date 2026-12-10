@@ -1,4 +1,4 @@
-namespace ServiceLib.ViewModels;
+﻿namespace ServiceLib.ViewModels;
 
 public partial class StatusBarViewModel : MyReactiveObject
 {
@@ -108,6 +108,9 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     public ReactiveCommand<RxVoid, RxVoid> QuickConnectToggleCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> TestDelayCmd { get; }
+
+    /// <summary>Set by the view: asks a yes/no question (another proxy program is running).</summary>
+    public Func<string, Task<bool>>? ConfirmFunc { get; set; }
     public ReactiveCommand<RxVoid, RxVoid> SaveDirectListCmd { get; }
 
     /// <summary>Sites that skip the proxy in quick connect, one per line.</summary>
@@ -344,6 +347,14 @@ public partial class StatusBarViewModel : MyReactiveObject
         var msg = string.Format(ResUI.TestMeOutput, result.Time, result.Ip);
         SetDelayDisplay(result.Time > 0 ? $"{result.Time} ms" : "超时");
         SetTestResult(result.Time > 0);
+        if (result.Time <= 0 && IsConnected)
+        {
+            var others = OtherProxyApps.Find();
+            if (others.Count > 0)
+            {
+                NoticeManager.Instance.Enqueue($"连不上可能是因为另一个代理程序也在运行（{others[0].Name}）。点「断开连接」再「一键连接」，可以帮你关掉它");
+            }
+        }
 
         var ip = result.GetValidIp();
         if (ip.IsNotEmpty())
@@ -419,7 +430,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     #region Quick connect
 
-    private async Task QuickConnectToggle()
+    public async Task QuickConnectToggle()
     {
         if (QuickConnectBusy)
         {
@@ -446,6 +457,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     /// <summary>One click: the routing, system proxy and TUN chosen in 高级, then reload the core once.</summary>
     private async Task QuickConnect()
     {
+        await CloseOtherProxyAppsAsync();
         var ui = _config.UiItem;
         var routings = await ConfigDbQuery.RoutingItems();
         var active = routings.FirstOrDefault(t => t.IsActive == true);
@@ -461,18 +473,25 @@ public partial class StatusBarViewModel : MyReactiveObject
         var proxyType = Enum.IsDefined(typeof(ESysProxyType), ui.QuickProxyType) ? (ESysProxyType)ui.QuickProxyType : ESysProxyType.ForcedChange;
         _config.SystemProxyItem.SysProxyType = proxyType;
 
-        if (ui.QuickTun && !AllowEnableTun() && Utils.IsWindows())
+        var useTun = ui.QuickTun;
+        if (useTun && !AllowEnableTun() && Utils.IsWindows())
         {
             // TUN needs administrator rights: persist the choices and restart elevated,
             // the constructor turns TUN back on when it starts as admin.
             _config.TunModeItem.EnableTun = true;
             await ConfigTextHandler.SaveConfig();
-            await AppManager.Instance.RebootAsAdmin();
-            return;
+            if (await AppManager.Instance.RebootAsAdmin())
+            {
+                return;
+            }
+            // Admin prompt declined: connect with the system proxy only and say so.
+            _config.TunModeItem.EnableTun = false;
+            useTun = false;
+            NoticeManager.Instance.Enqueue("没有获得管理员权限，TUN 没有开启：这次只用系统代理连接");
         }
 
         // Write config first so the reactive handlers see no change and skip their own reloads.
-        if (ui.QuickTun)
+        if (useTun)
         {
             _config.TunModeItem.EnableTun = true;
             EnableTun = true;
@@ -485,6 +504,29 @@ public partial class StatusBarViewModel : MyReactiveObject
         SetDelayDisplay("测试中…");
         NoticeManager.Instance.SendMessageEx("一键连接：已开启");
         ReloadRequested.Publish();
+    }
+
+    /// <summary>
+    /// Two proxy programs with TUN / system proxy at the same time break each other ("已开启，但无法连通").
+    /// Offer to close the other one before connecting; saying no connects anyway.
+    /// </summary>
+    private async Task CloseOtherProxyAppsAsync()
+    {
+        var others = OtherProxyApps.Find();
+        if (others.Count == 0 || ConfirmFunc == null)
+        {
+            return;
+        }
+        Logging.SaveLog($"Other proxy apps running: {string.Join(", ", others.Select(t => $"{t.Name}#{t.Pid} {t.Path}"))}");
+        var msg = $"检测到别的代理程序正在运行：\n\n{OtherProxyApps.Describe(others)}\n\n两个同时开会互相抢网络，导致连不上。\n\n点「是」帮你关掉它再连接；点「否」不关，直接连接。";
+        if (!await ConfirmFunc(msg))
+        {
+            return;
+        }
+        if (!await OtherProxyApps.CloseAsync(others))
+        {
+            NoticeManager.Instance.Enqueue("没能关掉另一个代理程序，请手动退出它（托盘图标右键 → 退出）");
+        }
     }
 
     /// <summary>Always: TUN off, system proxy cleared, routing back to the one used before connecting.</summary>
@@ -775,7 +817,11 @@ public partial class StatusBarViewModel : MyReactiveObject
             if (Utils.IsWindows())
             {
                 _config.TunModeItem.EnableTun = false;
-                await AppManager.Instance.RebootAsAdmin();
+                if (!await AppManager.Instance.RebootAsAdmin())
+                {
+                    EnableTun = false;
+                    NoticeManager.Instance.Enqueue("没有获得管理员权限，TUN 没有开启");
+                }
                 return;
             }
             else

@@ -423,6 +423,19 @@
                                                 </StackPanel>
                                             </Button>
                                             <Button
+                                                x:Name="btnNodesBatch"
+                                                Height="36"
+                                                Padding="10,0"
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Style="{StaticResource MaterialDesignFlatButton}"
+                                                ToolTip="一次粘贴多个分享链接（逗号、空格或换行分隔）">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <materialDesign:PackIcon Margin="0,0,6,0" VerticalAlignment="Center" Kind="PlaylistPlus" />
+                                                    <TextBlock VerticalAlignment="Center" Text="批量导入" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button
                                                 x:Name="btnNodesPaste"
                                                 Height="36"
                                                 Padding="10,0"

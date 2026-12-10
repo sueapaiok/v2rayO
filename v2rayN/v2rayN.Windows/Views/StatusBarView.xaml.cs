@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MaterialDesignThemes.Wpf;
@@ -25,6 +25,14 @@ public partial class StatusBarView
         togAdv.Checked += (_, _) => ApplyFold();
         togAdv.Unchecked += (_, _) => ApplyFold();
         btnDirectAdd.Click += async (_, _) => await AddDirectAsync();
+        menuTrayConnect.Click += async (_, _) =>
+        {
+            if (ViewModel != null)
+            {
+                await ViewModel.QuickConnectToggle();
+                UpdateTrayConnect();
+            }
+        };
         btnDirectUndo.Click += async (_, _) => await UndoDirectAsync();
         txtDirectInput.PreviewKeyDown += async (_, e) =>
         {
@@ -45,8 +53,21 @@ public partial class StatusBarView
         };
 
         txtDirectInput.TextChanged += (_, _) => UpdateAddButton();
-        var port = _config.Inbound?.FirstOrDefault()?.LocalPort;
-        runInbound.Text = port is > 0 ? $"本地端口 {port}。" : string.Empty;
+        // 连接信息 reads live state (registry, TUN, ports), which changes after the click that connects;
+        // keep it current while 高级 is open.
+        _infoTimer.Tick += (_, _) => RefreshInfo();
+        pnlAdv.IsVisibleChanged += (_, _) =>
+        {
+            if (pnlAdv.IsVisible)
+            {
+                RefreshInfo();
+                _infoTimer.Start();
+            }
+            else
+            {
+                _infoTimer.Stop();
+            }
+        };
         UpdateAddButton();
 
         // 高级
@@ -64,8 +85,11 @@ public partial class StatusBarView
             this.OneWayBind(ViewModel, vm => vm.SpeedDirectDisplay, v => v.txtSpeedDirectDisplay.Text).DisposeWith(disposables);
 
             //quick connect card
+            if (ViewModel != null)
+            {
+                ViewModel.ConfirmFunc = msg => Task.FromResult(Dispatcher.Invoke(() => UI.ShowYesNo(msg) == MessageBoxResult.Yes));
+            }
             this.BindCommand(ViewModel, vm => vm.QuickConnectToggleCmd, v => v.btnQuickConnect).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.QuickConnectToggleCmd, v => v.menuTrayConnect).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.TestDelayCmd, v => v.btnTestDelay).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ConnectionStatusText, v => v.txtConnectionStatus.Text).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.DelayDisplay, v => v.txtDelay.Text).DisposeWith(disposables);
@@ -121,9 +145,23 @@ public partial class StatusBarView
     private static readonly SolidColorBrush _onBlueBtnText = new(Color.FromRgb(0x2B, 0x37, 0x8F));
     private bool? _dockIsBlue;
 
+    /// <summary>
+    /// Tray item works and reads right even while the window is hidden: the WhenActivated bindings
+    /// stop when the window goes to the tray, so the label is refreshed every time the menu opens.
+    /// </summary>
+    private void UpdateTrayConnect()
+    {
+        var connected = ViewModel?.IsConnected == true;
+        txtTrayConnect.Text = connected ? "断开连接" : "一键连接";
+        iconTrayConnect.Kind = connected ? PackIconKind.PowerOff : PackIconKind.Power;
+        menuTrayConnect.IsEnabled = ViewModel?.QuickConnectBusy != true;
+    }
+
+    private void TrayMenu_Opened(object sender, RoutedEventArgs e) => UpdateTrayConnect();
+
     private void UpdateConnectionVisual(bool connected, bool busy, int state)
     {
-        txtTrayConnect.Text = connected ? "断开连接" : "一键连接";
+        UpdateTrayConnect();
         ellStatus.Fill = state switch
         {
             1 => _checkingBrush,
@@ -134,6 +172,10 @@ public partial class StatusBarView
         txtQuickConnect.Text = busy ? "处理中…" : connected ? "断开连接" : "一键连接";
         iconQuickConnect.Kind = connected ? PackIconKind.PowerOff : PackIconKind.Power;
         ApplyDockTheme(connected);
+        if (pnlAdv.IsVisible)
+        {
+            RefreshInfo();
+        }
     }
 
     private void ApplyDockTheme(bool blue)
@@ -199,6 +241,9 @@ public partial class StatusBarView
         await AppManager.Instance.AppExitAsync(true);
     }
 
+    private bool? _lastDirectOpen;
+    private bool? _lastAdvOpen;
+
     private void ApplyFold()
     {
         var directOpen = togDirect.IsChecked == true;
@@ -208,7 +253,19 @@ public partial class StatusBarView
         pnlAdv.Visibility = advOpen ? Visibility.Visible : Visibility.Collapsed;
         icoAdvChevron.Kind = advOpen ? PackIconKind.ChevronUp : PackIconKind.ChevronDown;
         txtDirectHint.Visibility = directOpen ? Visibility.Visible : Visibility.Collapsed;
-        (Window.GetWindow(this) as MainWindow)?.FitToContent();
+        var main = Window.GetWindow(this) as MainWindow;
+        main?.FitToContent();
+        // Window keeps its size: bring the section that was just opened into view.
+        if (_lastDirectOpen != true && directOpen && IsLoaded)
+        {
+            main?.RevealSection(togDirect);
+        }
+        if (_lastAdvOpen != true && advOpen && IsLoaded)
+        {
+            main?.RevealSection(togAdv);
+        }
+        _lastDirectOpen = directOpen;
+        _lastAdvOpen = advOpen;
     }
 
     #region 直连网站
@@ -407,6 +464,122 @@ public partial class StatusBarView
             parts.Add(route.Remarks);
         }
         txtAdvSummary.Text = "连接时：" + string.Join(" · ", parts);
+    }
+
+    private readonly DispatcherTimer _infoTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private static readonly SolidColorBrush _infoLabel = new(Color.FromRgb(0x5A, 0x61, 0x70));
+    private static readonly SolidColorBrush _infoValue = new(Color.FromRgb(0x17, 0x1A, 0x21));
+    private static readonly SolidColorBrush _infoWarn = new(Color.FromRgb(0x8A, 0x4E, 0x00));
+    private static readonly SolidColorBrush _infoDivider = new(Color.FromRgb(0xE9, 0xEC, 0xF0));
+
+    /// <summary>高级 · 连接信息: ports, TUN, what Windows and the environment variables point at.</summary>
+    private void RefreshInfo()
+    {
+        pnlInfo.Children.Clear();
+        var inbound = _config.Inbound?.FirstOrDefault();
+        var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        var local = $"127.0.0.1:{port}";
+        var connected = ViewModel?.IsConnected == true;
+
+        AddInfoRow("本地代理", $"{local}（HTTP / SOCKS5）", copy: $"http://{local}");
+        if (inbound?.SecondLocalPortEnabled == true)
+        {
+            AddInfoRow("第二端口", $"127.0.0.1:{AppManager.Instance.GetLocalPort(EInboundProtocol.socks2)}");
+        }
+        AddInfoRow("局域网", inbound?.AllowLANConn == true
+            ? $"已开放 · 端口 {(inbound.NewPort4LAN ? AppManager.Instance.GetLocalPort(EInboundProtocol.socks3) : port)}"
+            : "未开放");
+
+        var tun = _config.TunModeItem;
+        AddInfoRow("TUN", tun.EnableTun
+            ? $"已开启 · {(tun.EnableLegacyProtect ? "sing-box" : "Xray")} TUN · MTU {tun.Mtu}"
+            : $"未开启（连接时{(_config.UiItem.QuickTun ? "开启" : "不开启")}）");
+
+        var (sysOn, sysServer) = ReadSystemProxy();
+        var sysText = sysOn ? sysServer : "未设置";
+        var sysWarn = connected && sysOn && !sysServer.Contains($":{port}");
+        AddInfoRow("系统代理", sysWarn ? $"{sysText} · 不是本程序的端口" : sysText, warn: sysWarn);
+
+        var env = Environment.GetEnvironmentVariable("HTTPS_PROXY", EnvironmentVariableTarget.User)
+                  ?? Environment.GetEnvironmentVariable("HTTP_PROXY", EnvironmentVariableTarget.User)
+                  ?? Environment.GetEnvironmentVariable("HTTPS_PROXY", EnvironmentVariableTarget.Machine);
+        if (env.IsNotEmpty())
+        {
+            var envWarn = !env.Contains($":{port}");
+            AddInfoRow("环境变量代理", envWarn ? $"{env} · 和本地端口不一致，Codex 等命令行程序会连不上" : env, warn: envWarn);
+        }
+        else
+        {
+            AddInfoRow("环境变量代理", "未设置");
+        }
+
+        AddInfoRow("运行核心", connected || AppManager.Instance.RunningCoreType != default
+            ? AppManager.Instance.RunningCoreType.ToString()
+            : "—", last: true);
+    }
+
+    private static (bool on, string server) ReadSystemProxy()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings");
+            var on = key?.GetValue("ProxyEnable") is int i && i == 1;
+            var server = key?.GetValue("ProxyServer") as string ?? string.Empty;
+            var pac = key?.GetValue("AutoConfigURL") as string;
+            if (!on && pac.IsNotEmpty())
+            {
+                return (true, $"PAC · {pac}");
+            }
+            return (on, server);
+        }
+        catch
+        {
+            return (false, string.Empty);
+        }
+    }
+
+    private void AddInfoRow(string label, string value, bool warn = false, string? copy = null, bool last = false)
+    {
+        var row = new DockPanel { MinHeight = 40 };
+        if (copy != null)
+        {
+            var btn = new Button
+            {
+                Content = "复制",
+                Height = 28,
+                Padding = new Thickness(10, 0, 10, 0),
+                Margin = new Thickness(8, 0, 0, 0),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Style = (Style)FindResource("MaterialDesignFlatButton"),
+                ToolTip = $"复制 {copy}",
+            };
+            btn.Click += (_, _) =>
+            {
+                WindowsUtils.SetClipboardData(copy);
+                NoticeManager.Instance.Enqueue($"已复制 {copy}");
+            };
+            DockPanel.SetDock(btn, Dock.Right);
+            row.Children.Add(btn);
+        }
+        var lbl = new TextBlock { Text = label, Width = 96, FontSize = 13, Foreground = _infoLabel, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(lbl, Dock.Left);
+        row.Children.Add(lbl);
+        row.Children.Add(new TextBlock
+        {
+            Text = value,
+            FontSize = 13,
+            Foreground = warn ? _infoWarn : _infoValue,
+            FontWeight = warn ? FontWeights.SemiBold : FontWeights.Normal,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 8, 0, 8),
+        });
+        pnlInfo.Children.Add(row);
+        if (!last)
+        {
+            pnlInfo.Children.Add(new Border { Height = 1, Background = _infoDivider });
+        }
     }
 
     #endregion 高级

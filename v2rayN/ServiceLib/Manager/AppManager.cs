@@ -1,4 +1,4 @@
-namespace ServiceLib.Manager;
+﻿namespace ServiceLib.Manager;
 
 public sealed class AppManager
 {
@@ -146,10 +146,19 @@ public sealed class AppManager
         AppEvents.ShutdownRequested.Publish(byUser);
     }
 
-    public async Task RebootAsAdmin()
+    /// <summary>
+    /// Starts an elevated copy and exits. If the UAC prompt is declined (or fails) the elevated copy never
+    /// starts, so this one must stay open instead of leaving the user with nothing running.
+    /// </summary>
+    public async Task<bool> RebootAsAdmin()
     {
-        ProcUtils.RebootAsAdmin();
+        if (!ProcUtils.RebootAsAdmin())
+        {
+            Logging.SaveLog("RebootAsAdmin: elevation declined or failed, staying open");
+            return false;
+        }
         await AppManager.Instance.AppExitAsync(true);
+        return true;
     }
 
     #endregion App
@@ -158,7 +167,7 @@ public sealed class AppManager
 
     public int GetLocalPort(EInboundProtocol protocol)
     {
-        var localPort = CurrentConfig.Inbound.FirstOrDefault(t => t.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? 10808;
+        var localPort = CurrentConfig.Inbound.FirstOrDefault(t => t.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? Global.DefaultLocalPort;
         return localPort + (int)protocol;
     }
 
