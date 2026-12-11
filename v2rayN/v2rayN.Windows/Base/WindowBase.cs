@@ -7,8 +7,15 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
         Loaded += OnLoaded;
     }
 
+    /// <summary>Whether this window restores / saves its size between runs.</summary>
+    protected virtual bool PersistWindowSize => true;
+
     protected virtual void OnLoaded(object? sender, RoutedEventArgs e)
     {
+        if (!PersistWindowSize)
+        {
+            return;
+        }
         try
         {
             var sizeItem = ConfigTextHandler.GetWindowSizeItem(GetType().Name);
@@ -30,6 +37,10 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
     {
         base.OnClosed(e);
 
+        if (!PersistWindowSize)
+        {
+            return;
+        }
         try
         {
             ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);

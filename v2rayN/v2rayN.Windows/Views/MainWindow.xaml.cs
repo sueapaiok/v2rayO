@@ -329,6 +329,10 @@ public partial class MainWindow
         AppManager.Instance.ShowInTaskbar = bl;
     }
 
+    // Quick page: always start collapsed and sized to its content, so the last session's size is neither
+    // restored nor saved (the full view keeps its own saved size).
+    protected override bool PersistWindowSize => menuDetailsView.IsChecked == true;
+
     protected override void OnLoaded(object? sender, RoutedEventArgs e)
     {
         base.OnLoaded(sender, e);
@@ -442,7 +446,10 @@ public partial class MainWindow
 
     private void StorageUI()
     {
-        ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
+        if (PersistWindowSize)
+        {
+            ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
+        }
         if (menuDetailsView.IsChecked != true)
         {
             // Splitter sizes are meaningless while the full view is hidden.
